@@ -1,0 +1,16 @@
+ExtraItem.ID = "ZPInfectionBomb"
+ExtraItem.Name = "ExtraItemInfectionBombName"
+ExtraItem.Price = 12
+ExtraItem.Type = ITEM_ZOMBIE
+ExtraItem.Order = 1
+function ExtraItem:OnBuy(ply)
+	local Weap = ply:GetWeapon(INFECTION_BOMB)
+	if IsValid(Weap) then
+		Weap:SetClip1(Weap:Clip1() + 1)
+	else
+		ply:GiveZombieAllowedWeapon(INFECTION_BOMB)
+	end
+end
+function ExtraItem:CanBuy(ply)
+	return RoundManager:IsPlayingRound() && !RoundManager:IsSpecialRound() && ply:Alive()
+end

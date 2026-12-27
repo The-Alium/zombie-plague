@@ -1,0 +1,52 @@
+"zombieplague"
+{
+	"base"		"base"
+	"title"		"Zombie Plague"
+	"maps"		"^zm_|^zs_"
+	"menusystem"	"1"
+	"category"      "pvp"
+	"workshopid"    "3830847704"
+
+	"settings"
+	{
+		1
+		{
+			"name"		"zp_min_players"
+			"text"		"#zp_min_players_cvar"
+			"type"		"Numeric"
+			"default"	"2"
+		}
+
+		2
+		{
+			"name"		"zp_newround_delay"
+			"text"		"#zp_newround_delay_cvar"
+			"type"		"Numeric"
+			"default"	"10"
+		}
+
+		3
+		{
+			"name"		"zp_infection_delay"
+			"text"		"#zp_infection_delay_cvar"
+			"type"		"Numeric"
+			"default"	"15"
+		}
+
+		4
+		{
+			"name"		"zp_max_rounds"
+			"text"		"#zp_max_rounds_cvar"
+			"type"		"Numeric"
+			"default"	"10"
+		}
+		5
+		{
+			"name"		"zp_bot_quota"
+			"text"		"#zp_bot_quota_cvar"
+			"type"		"Numeric"
+			"default"	"8"
+		}
+
+    }
+}
