@@ -1,3 +1,10 @@
+local ZP = ZombiePlague
+local TEAM_HUMANS = ZP.TEAM_HUMANS
+local TEAM_ZOMBIES = ZP.TEAM_ZOMBIES
+local NIGHTVISION_COLOR = ZP.NIGHTVISION_COLOR
+local PlayerManager = ZP.PlayerManager
+local Dictionary = ZP.Dictionary
+
 local PLAYER = FindMetaTable("Player")
 
 function PLAYER:SetAmmoPacks(AmmoPacks)
@@ -64,10 +71,10 @@ function PLAYER:GetZPClass()
 	return ""
 end
 local Nightvision = false
-function SetNightvision(TNightvision)
+function ZP.SetNightvision(TNightvision)
 	Nightvision = TNightvision
 end
-function IsNightvisionOn()
+function ZP.IsNightvisionOn()
 	return Nightvision
 end
 function PLAYER:GetNightvisionColor()
@@ -149,105 +156,118 @@ hook.Add("PlayerEndVoice", "ZPStartTalking", function(ply)
 	end
 end)
 
+local function ReadPlayerPayload()
+	return PlayerManager:DiscoverPlayerByTextID(net.ReadString())
+end
+
 net.Receive("SendAmmoPacks", function()
-	local ply = PlayerManager:DiscoverPlayerByTextID(net.ReadString())
+	local ply = ReadPlayerPayload()
+	local packs = net.ReadInt(32)
 	if IsValid(ply) then
-		ply:SetAmmoPacks(net.ReadInt(32))
+		ply:SetAmmoPacks(packs)
 	end
 end)
 net.Receive("SendBatteryCharge", function()
-	local ply = PlayerManager:DiscoverPlayerByTextID(net.ReadString())
+	local ply = ReadPlayerPayload()
+	local battery = net.ReadFloat()
 	if IsValid(ply) then
-		ply:SetBattery(net.ReadFloat())
+		ply:SetBattery(battery)
 	end
 end)
 net.Receive("SendMaxBatteryCharge", function()
-	local ply = PlayerManager:DiscoverPlayerByTextID(net.ReadString())
+	local ply = ReadPlayerPayload()
+	local maxCharge = net.ReadFloat()
 	if IsValid(ply) then
-		ply:SetMaxBatteryCharge(net.ReadFloat())
+		ply:SetMaxBatteryCharge(maxCharge)
 	end
 end)
 net.Receive("SendZombieClass", function()
-	local ply = PlayerManager:DiscoverPlayerByTextID(net.ReadString())
+	local ply = ReadPlayerPayload()
+	local className = net.ReadString()
 	if IsValid(ply) then
-		ply:SetZombieClass(net.ReadString())
+		ply:SetZombieClass(className)
 	end
 end)
 net.Receive("SendHumanClass", function()
-	local ply = PlayerManager:DiscoverPlayerByTextID(net.ReadString())
+	local ply = ReadPlayerPayload()
+	local className = net.ReadString()
 	if IsValid(ply) then
-		ply:SetHumanClass(net.ReadString())
+		ply:SetHumanClass(className)
 	end
 end)
 net.Receive("SendNemesis", function()
-	local ply = PlayerManager:DiscoverPlayerByTextID(net.ReadString())
+	local ply = ReadPlayerPayload()
+	local isNemesis = net.ReadBool()
 	if IsValid(ply) then
-		ply:SetNemesis(net.ReadBool())
+		ply:SetNemesis(isNemesis)
 	end
 end)
 net.Receive("SendSurvivor", function()
-	local ply = PlayerManager:DiscoverPlayerByTextID(net.ReadString())
+	local ply = ReadPlayerPayload()
+	local isSurvivor = net.ReadBool()
 	if IsValid(ply) then
-		ply:SetSurvivor(net.ReadBool())
+		ply:SetSurvivor(isSurvivor)
 	end
 end)
 net.Receive("SendFoostep", function()
-	local ply = PlayerManager:DiscoverPlayerByTextID(net.ReadString())
+	local ply = ReadPlayerPayload()
+	local footstep = net.ReadBool()
 	if IsValid(ply) then
-		ply:SetFootstep(net.ReadBool())
+		ply:SetFootstep(footstep)
 	end
 end)
 net.Receive("SendNightvision", function()
-	SetNightvision(net.ReadBool())
+	ZP.SetNightvision(net.ReadBool())
 end)
 net.Receive("SendLight", function()
-	local ply = PlayerManager:DiscoverPlayerByTextID(net.ReadString())
+	local ply = ReadPlayerPayload()
+	local hasLight = net.ReadBool()
+	local light = hasLight and net.ReadColor() or nil
 	if IsValid(ply) then
-		if net.ReadBool() then
-			ply:SetLight(net.ReadColor())
-		else
-			ply:SetLight(nil)
-		end
+		ply:SetLight(light)
 	end
 end)
 net.Receive("SendAbilityPower", function()
-	local ply = PlayerManager:DiscoverPlayerByTextID(net.ReadString())
+	local ply = ReadPlayerPayload()
+	local power = net.ReadInt(16)
 	if IsValid(ply) then
-		ply:SetAbilityPower(net.ReadInt(16))
+		ply:SetAbilityPower(power)
 	end
 end)
 net.Receive("SendMaxAbilityPower", function()
-	local ply = PlayerManager:DiscoverPlayerByTextID(net.ReadString())
+	local ply = ReadPlayerPayload()
+	local maxPower = net.ReadInt(16)
 	if IsValid(ply) then
-		ply:SetMaxAbilityPower(net.ReadInt(16))
+		ply:SetMaxAbilityPower(maxPower)
 	end
 end)
 net.Receive("SendBreath", function()
-	local ply = PlayerManager:DiscoverPlayerByTextID(net.ReadString())
+	local ply = ReadPlayerPayload()
+	local breath = net.ReadFloat()
 	if IsValid(ply) then
-		ply:SetBreath(net.ReadFloat())
+		ply:SetBreath(breath)
 	end
 end)
 net.Receive("SendMaxBreath", function()
-	local ply = PlayerManager:DiscoverPlayerByTextID(net.ReadString())
+	local ply = ReadPlayerPayload()
+	local maxBreath = net.ReadFloat()
 	if IsValid(ply) then
-		ply:SetMaxBreath(net.ReadFloat())
+		ply:SetMaxBreath(maxBreath)
 	end
 end)
 net.Receive("SendScreenFilter", function()
-	local ply = PlayerManager:DiscoverPlayerByTextID(net.ReadString())
+	local ply = ReadPlayerPayload()
+	local hasFilter = net.ReadBool()
+	local filter = hasFilter and net.ReadColor() or nil
 	if IsValid(ply) then
-		if net.ReadBool() then
-			ply:SetScreenFilter(net.ReadColor())
-		else
-			ply:SetScreenFilter(nil)
-		end
+		ply:SetScreenFilter(filter)
 	end
 end)
 net.Receive("SendPoints", function()
-	local ply = PlayerManager:DiscoverPlayerByTextID(net.ReadString())
+	local ply = ReadPlayerPayload()
+	local points = net.ReadInt(32)
 	if IsValid(ply) then
-		ply:SetPoints(net.ReadInt(32))
+		ply:SetPoints(points)
 	end
 end)
 
@@ -256,7 +276,7 @@ net.Receive("PlayerFlinchNet", function()
 	local permission = net.ReadBool()
 	if permission then
 		local ply = net.ReadEntity()
-		if !IsValid( ply ) then return end
+		if not IsValid( ply ) then return end
 
 		local anims = {
 			ACT_FLINCH_HEAD,

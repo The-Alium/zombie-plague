@@ -1,19 +1,36 @@
+local ZP = ZombiePlague
+local TEAM_HUMANS = ZP.TEAM_HUMANS
+local WEAPON_PRIMARY = ZP.WEAPON_PRIMARY
+local WEAPON_SECONDARY = ZP.WEAPON_SECONDARY
+local WEAPON_MELEE = ZP.WEAPON_MELEE
+local WARNING_MESSAGE = ZP.WARNING_MESSAGE
+local RoundManager = ZP.RoundManager
+local WeaponManager = ZP.WeaponManager
+local Utils = ZP.Utils
+local Commands = ZP.Commands
+local ConvarManager = ZP.ConvarManager
+
 ConvarManager:CreateConVar("zp_max_allowed_primary_weapons", 1, 8, "cvar used to define how many primary weapons a player can have")
 ConvarManager:CreateConVar("zp_max_allowed_secondary_weapons", 1, 8, "cvar used to define how many secondary weapons a player can have")
 ConvarManager:CreateConVar("zp_max_allowed_melee_weapons", 1, 8, "cvar used to define how many melee weapons a player can have")
 
-WEAPON_PRIMARY = 1
-WEAPON_SECONDARY = 2
-WEAPON_MELEE = 3
 
-NATIVE_WEAPONS = {
+ZP.NATIVE_WEAPONS = {
 	"weapon_crowbar",
 	"weapon_stunstick"
 }
+local NATIVE_WEAPONS = ZP.NATIVE_WEAPONS
 
-WeaponManager = {PrimaryWeapons = {}, SecondaryWeapons = {}, MeleeWeapons = {}, WeaponsMultiplier = {}, ServerWeapons = NATIVE_WEAPONS}
+do
+	local WeaponManager = ZombiePlague.WeaponManager
+	WeaponManager.PrimaryWeapons = WeaponManager.PrimaryWeapons or {}
+	WeaponManager.SecondaryWeapons = WeaponManager.SecondaryWeapons or {}
+	WeaponManager.MeleeWeapons = WeaponManager.MeleeWeapons or {}
+	WeaponManager.WeaponsMultiplier = WeaponManager.WeaponsMultiplier or {}
+	WeaponManager.ServerWeapons = WeaponManager.ServerWeapons or NATIVE_WEAPONS
+end
 function WeaponManager:ApplyAmmoLogic(ply, wep)
-	if !IsValid(wep) then return end
+	if not IsValid(wep) then return end
 	if wep:GetClass() == "weapon_rpg" then return end
 	if cvars.Bool("zp_infiniteammo", 1) then
 		if wep:GetMaxClip1() and wep:GetMaxClip1() > 0 then
@@ -29,25 +46,42 @@ function WeaponManager:ApplyAmmoLogic(ply, wep)
 		end
 	end
 end
+function WeaponManager:EnsureWeapons()
+	if table.IsEmpty(self.PrimaryWeapons) or table.IsEmpty(self.SecondaryWeapons) or table.IsEmpty(self.MeleeWeapons) then
+		self:SearchWeapons()
+	end
+end
 function WeaponManager:SearchWeapons()
-	for k, Weapon in pairs(weapons.GetList()) do
-		table.insert(self.ServerWeapons, Weapon.ClassName)
+	self.PrimaryWeapons = {}
+	self.SecondaryWeapons = {}
+	self.MeleeWeapons = {}
+	self.WeaponsMultiplier = {}
+	self.ServerWeapons = {NATIVE_WEAPONS[1], NATIVE_WEAPONS[2]}
+	local WeaponList = weapons.GetList()
+	for k = 1, #WeaponList do
+		local Weapon = WeaponList[k]
+		self.ServerWeapons[#self.ServerWeapons + 1] = Weapon.ClassName
 	end
 
 	local Files = Utils:RecursiveFileSearch("zombieplague/gamemode/weapons", ".lua")
+	if not Files or #Files == 0 then
+		Files = Utils:RecursiveFileSearch("gamemodes/zombieplague/gamemode/weapons", ".lua")
+	end
 	if Files then
-		for k, File in pairs(Files) do
-			Weapon = WeaponManager:CreateNewWeapon()
+		for k = 1, #Files do
+			local File = Files[k]
+			ZP.Weapon = WeaponManager:CreateNewWeapon()
+			local Weapon = ZP.Weapon
 
 			include(File)
 
-			if !Weapon.PrettyName then
+			if not Weapon.PrettyName then
 				Utils:Print(WARNING_MESSAGE, "Cannot load: '" .. File .. "', unknown 'Pretty Name'!")
-			elseif !Weapon.WeaponID then
+			elseif not Weapon.WeaponID then
 				Utils:Print(WARNING_MESSAGE, "Cannot load: '" .. File .. "', unknown 'WeaponID'!")
-			elseif !WeaponManager:IsValidWeaponType(Weapon.WeaponType) then
+			elseif not WeaponManager:IsValidWeaponType(Weapon.WeaponType) then
 				Utils:Print(WARNING_MESSAGE, "Cannot load: '" .. File .. "', Invalid weapon type!")
-			elseif WeaponManager:ServerHasWeapon(Weapon.WeaponID) && Weapon:ShouldBeEnabled() then
+			elseif WeaponManager:ServerHasWeapon(Weapon.WeaponID) and Weapon:ShouldBeEnabled() then
 				self:AddWeapon(Weapon, Weapon.WeaponType)
 			end
 		end
@@ -55,7 +89,8 @@ function WeaponManager:SearchWeapons()
 end
 
 function WeaponManager:ServerHasWeapon(WeaponClass)
-	for k, Weapon in pairs(self.ServerWeapons) do
+	for k = 1, #self.ServerWeapons do
+		local Weapon = self.ServerWeapons[k]
 		if Weapon == WeaponClass then
 			return true
 		end
@@ -78,8 +113,8 @@ function WeaponManager:IsChoosableWeapon(Weap)
 	return false
 end
 function WeaponManager:IsValidWeaponType(WeaponType)
-	return WeaponType == WEAPON_PRIMARY ||
-	WeaponType == WEAPON_SECONDARY ||
+	return WeaponType == WEAPON_PRIMARY or
+	WeaponType == WEAPON_SECONDARY or
 	WeaponType == WEAPON_MELEE
 end
 function WeaponManager:CreateNewWeapon()
@@ -91,14 +126,14 @@ function WeaponManager:CreateNewWeapon()
 		if ply:Team() == TEAM_SPECTATOR then return end
 		local Weap = ply:GetWeapon(self.WeaponID)
 
-    	if !IsValid(Weap) then
+    	if not IsValid(Weap) then
     	    Weap = ply:Give(self.WeaponID)
     	end
 		WeaponManager:ApplyAmmoLogic(ply, Weap)
 		--giving player a addition frag here
-		if self.WeaponType == WEAPON_MELEE and !ply:GetMeleeWeaponGiven() then
+		if self.WeaponType == WEAPON_MELEE and not ply:GetMeleeWeaponGiven() then
 			local frag = ply:GetWeapon("weapon_frag")
-			if !IsValid(frag) then
+			if not IsValid(frag) then
 				ply:Give("weapon_frag")
 				if ply:GetAmmoPacks() >= 75 then
 					ply:GiveAmmo(2,"Grenade",true)
@@ -106,7 +141,7 @@ function WeaponManager:CreateNewWeapon()
 					ply:GiveAmmo(1,"Grenade",true)
 				end
 			end
-			if ply:Team() == TEAM_SURVIVOR then
+			if ply:IsSurvivor() then
 				ply:EmitSound("items/ammopickup.wav",75,100,1,CHAN_AUTO)
 			end
 		end
@@ -165,7 +200,9 @@ function WeaponManager:CountPlayerWeaponsByWeaponType(Ply, WeaponType)
 	local Weapons = self:GetWeaponsTableByWeaponType(WeaponType)
 
 	local Amount = 0
-	for _, Weapon in pairs(Ply:GetWeapons()) do
+	local InvWeapons = Ply:GetWeapons()
+	for i = 1, #InvWeapons do
+		local Weapon = InvWeapons[i]
 		if Weapons[Weapon:GetClass()] then
 			Amount = Amount + 1
 		end
@@ -194,19 +231,19 @@ function WeaponManager:FindWeaponByWeaponId(ID, WeaponType)
 end
 
  function WeaponManager:FindWeaponByIdAnyType(ID)
-	for i=1, #self.PrimaryWeapons do
-		if self.PrimaryWeapons[i].WeaponID == ID then
-			return self.PrimaryWeapons[i]
+	for _, Weapon in pairs(self.PrimaryWeapons) do
+		if Weapon.WeaponID == ID then
+			return Weapon
 		end
 	end
-	for i=1, #self.SecondaryWeapons do
-		if self.SecondaryWeapons[i].WeaponID == ID then
-			return self.SecondaryWeapons[i]
+	for _, Weapon in pairs(self.SecondaryWeapons) do
+		if Weapon.WeaponID == ID then
+			return Weapon
 		end
 	end
-	for i=1, #self.MeleeWeapons do
-		if self.MeleeWeapons[i].WeaponID == ID then
-			return self.MeleeWeapons[i]
+	for _, Weapon in pairs(self.MeleeWeapons) do
+		if Weapon.WeaponID == ID then
+			return Weapon
 		end
 	end
 
@@ -227,6 +264,7 @@ function WeaponManager:IsChosenWeapon(Weapon)
 	return false
 end
 function WeaponManager:GetWeaponMenu(ply, WeaponType)
+	WeaponManager:EnsureWeapons()
 	local PrettyWeapons = {}
 	for k, Weapon in pairs(self:GetWeaponsTableByWeaponType(WeaponType)) do
 		if Weapon.ShouldNOTBeSelectable then continue end
@@ -241,6 +279,8 @@ function WeaponManager:GetWeaponMenu(ply, WeaponType)
 	return PrettyWeapons
 end
 function WeaponManager:OpenWeaponMenu(ply, WeaponType)
+	if not IsValid(ply) then return end
+	WeaponManager:EnsureWeapons()
 	local FixedOptions = {
 		ShouldSaveWeapon = {
 			DescribeText = "SaveSelection",
@@ -258,14 +298,14 @@ function WeaponManager:OpenWeaponMenu(ply, WeaponType)
 end
 function WeaponManager:IsWeaponTypeSet(ply, WeaponType)
 	if WeaponType == WEAPON_PRIMARY then
-		return !!ply:GetPrimaryWeapon()
+		return not not ply:GetPrimaryWeapon()
 	end
 
 	if WeaponType == WEAPON_SECONDARY then
-		return !!ply:GetSecondaryWeapon()
+		return not not ply:GetSecondaryWeapon()
 	end
 
-	return !!ply:GetMeleeWeapon()
+	return not not ply:GetMeleeWeapon()
 end
 function WeaponManager:GetWeaponNetworkString(WeaponType)
 	if WeaponType == WEAPON_PRIMARY then
@@ -325,32 +365,37 @@ local function CanPlayerTakeLateWeapon(ply, weaponType)
 	if not RoundManager:IsAllowLateWeaponChoice() then
 		return false
 	end
-	if weaponType == WEAPON_PRIMARY and ply.ChosenPrimaryInRound then
+	if weaponType == WEAPON_PRIMARY and ply:HasChosenPrimaryInRound() then
 		return false
-	elseif weaponType == WEAPON_SECONDARY and ply.ChosenSecondaryInRound then
+	elseif weaponType == WEAPON_SECONDARY and ply:HasChosenSecondaryInRound() then
 		return false
-	elseif weaponType == WEAPON_MELEE and ply.ChosenMeleeInRound then
+	elseif weaponType == WEAPON_MELEE and ply:HasChosenMeleeInRound() then
 		return false
 	end
 	return true
 end
 
 net.Receive("SendPrimaryWeapon", function(len, ply)
-	if ply:Team() == TEAM_SPECTATOR then return end
-
 	local WeaponID = net.ReadString()
+	local hasFixed = net.ReadBool()
+	local fixedOptions = hasFixed and net.ReadTable() or nil
+
+	if not IsValid(ply) or ply:Team() == TEAM_SPECTATOR then return end
+
 	local Weapon = WeaponManager:FindWeaponByWeaponId(WeaponID, WEAPON_PRIMARY)
 	local ShouldSaveWeapon = false
-	if net.ReadBool() then
-		ShouldSaveWeapon = net.ReadTable().ShouldSaveWeapon.Value
+	if hasFixed and fixedOptions and fixedOptions.ShouldSaveWeapon then
+		ShouldSaveWeapon = fixedOptions.ShouldSaveWeapon.Value
 	end
+
+	if not Weapon then return end
 
 	if ShouldSaveWeapon then
 		ply:SetPrimaryWeapon(Weapon)
-	elseif !ply:GetPrimaryWeaponGiven() then
+	elseif not ply:GetPrimaryWeaponGiven() then
 		ply:GiveWeapon(Weapon)
 		ply:SetPrimaryWeaponGiven(true)
-		ply.ChosenPrimaryInRound = true
+		ply:SetChosenPrimaryInRound(true)
 	elseif CanPlayerTakeLateWeapon(ply, WEAPON_PRIMARY) then
 		local currentPrimary = ply:GetInventoryPrimaryWeapon()
 		if IsValid(currentPrimary) then
@@ -358,35 +403,34 @@ net.Receive("SendPrimaryWeapon", function(len, ply)
 		end
 		ply:GiveWeapon(Weapon)
 		ply:SetPrimaryWeaponGiven(true)
-		ply.ChosenPrimaryInRound = true
+		ply:SetChosenPrimaryInRound(true)
 	end
 
-	if !ShouldSaveWeapon then
+	if not ShouldSaveWeapon then
 		ply:SetPrimaryWeapon(nil)
-	end
-
-	if !ply:GetSecondaryWeaponGiven() then
-		WeaponManager:OpenWeaponMenu(ply, WEAPON_SECONDARY)
-	elseif !ply:GetMeleeWeaponGiven() then
-		WeaponManager:OpenWeaponMenu(ply, WEAPON_MELEE)
 	end
 end)
 net.Receive("SendSecondaryWeapon", function(len, ply)
-	if ply:Team() == TEAM_SPECTATOR then return end
-
 	local WeaponID = net.ReadString()
+	local hasFixed = net.ReadBool()
+	local fixedOptions = hasFixed and net.ReadTable() or nil
+
+	if not IsValid(ply) or ply:Team() == TEAM_SPECTATOR then return end
+
 	local Weapon = WeaponManager:FindWeaponByWeaponId(WeaponID, WEAPON_SECONDARY)
 	local ShouldSaveWeapon = false
-	if net.ReadBool() then
-		ShouldSaveWeapon = net.ReadTable().ShouldSaveWeapon.Value
+	if hasFixed and fixedOptions and fixedOptions.ShouldSaveWeapon then
+		ShouldSaveWeapon = fixedOptions.ShouldSaveWeapon.Value
 	end
+
+	if not Weapon then return end
 
 	if ShouldSaveWeapon then
 		ply:SetSecondaryWeapon(Weapon)
-	elseif !ply:GetSecondaryWeaponGiven() then
+	elseif not ply:GetSecondaryWeaponGiven() then
 		ply:GiveWeapon(Weapon)
 		ply:SetSecondaryWeaponGiven(true)
-		ply.ChosenSecondaryInRound = true
+		ply:SetChosenSecondaryInRound(true)
 	elseif CanPlayerTakeLateWeapon(ply, WEAPON_SECONDARY) then
 		local currentSecondary = ply:GetInventorySecondaryWeapon()
 		if IsValid(currentSecondary) then
@@ -394,35 +438,34 @@ net.Receive("SendSecondaryWeapon", function(len, ply)
 		end
 		ply:GiveWeapon(Weapon)
 		ply:SetSecondaryWeaponGiven(true)
-		ply.ChosenSecondaryInRound = true
+		ply:SetChosenSecondaryInRound(true)
 	end
 
-	if !ShouldSaveWeapon then
+	if not ShouldSaveWeapon then
 		ply:SetSecondaryWeapon(nil)
-	end
-
-	if !ply:GetPrimaryWeaponGiven() then
-		WeaponManager:OpenWeaponMenu(ply, WEAPON_PRIMARY)
-	elseif !ply:GetMeleeWeaponGiven() then
-		WeaponManager:OpenWeaponMenu(ply, WEAPON_MELEE)
 	end
 end)
 net.Receive("SendMeleeWeapon", function(len, ply)
-	if ply:Team() == TEAM_SPECTATOR then return end
-
 	local WeaponID = net.ReadString()
+	local hasFixed = net.ReadBool()
+	local fixedOptions = hasFixed and net.ReadTable() or nil
+
+	if not IsValid(ply) or ply:Team() == TEAM_SPECTATOR then return end
+
 	local Weapon = WeaponManager:FindWeaponByWeaponId(WeaponID, WEAPON_MELEE)
 	local ShouldSaveWeapon = false
-	if net.ReadBool() then
-		ShouldSaveWeapon = net.ReadTable().ShouldSaveWeapon.Value
+	if hasFixed and fixedOptions and fixedOptions.ShouldSaveWeapon then
+		ShouldSaveWeapon = fixedOptions.ShouldSaveWeapon.Value
 	end
+
+	if not Weapon then return end
 
 	if ShouldSaveWeapon then
 		ply:SetMeleeWeapon(Weapon)
-	elseif !ply:GetMeleeWeaponGiven() then
+	elseif not ply:GetMeleeWeaponGiven() then
 		ply:GiveWeapon(Weapon)
 		ply:SetMeleeWeaponGiven(true)
-		ply.ChosenMeleeInRound = true
+		ply:SetChosenMeleeInRound(true)
 	elseif CanPlayerTakeLateWeapon(ply, WEAPON_MELEE) then
 		local currentMelee = ply:GetInventoryMeleeWeapon()
 		if IsValid(currentMelee) then
@@ -430,17 +473,11 @@ net.Receive("SendMeleeWeapon", function(len, ply)
 		end
 		ply:GiveWeapon(Weapon)
 		ply:SetMeleeWeaponGiven(true)
-		ply.ChosenMeleeInRound = true
+		ply:SetChosenMeleeInRound(true)
 	end
 
-	if !ShouldSaveWeapon then
+	if not ShouldSaveWeapon then
 		ply:SetMeleeWeapon(nil)
-	end
-
-	if !ply:GetPrimaryWeaponGiven() then
-		WeaponManager:OpenWeaponMenu(ply, WEAPON_PRIMARY)
-	elseif !ply:GetSecondaryWeaponGiven() then
-		WeaponManager:OpenWeaponMenu(ply, WEAPON_SECONDARY)
 	end
 end)
 net.Receive("RequestPrimaryWeaponMenu", function(len, ply)

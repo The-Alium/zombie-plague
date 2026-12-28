@@ -1,3 +1,9 @@
+local ZP = ZombiePlague
+local MapConfig = ZP.MapConfig
+local TEAM_HUMANS = ZP.TEAM_HUMANS
+local RoundManager = ZP.RoundManager
+local ExtraItemsManager = ZP.ExtraItemsManager
+
 MapConfig.Prefix = "ze_"
 MapConfig.Start = function()
 	RunConsoleCommand("zp_map_prop_damage_multiplier", 2)
@@ -16,7 +22,9 @@ MapConfig.Start = function()
 	end
 
 	hook.Add("ZPNewRound", "ze_zombie_respawn", function()
-		for i, ply in ipairs(RoundManager:GetAliveZombies()) do
+		local AliveZombies = RoundManager:GetAliveZombies()
+		for i = 1, #AliveZombies do
+			local ply = AliveZombies[i]
 			ply:Spawn()
 		end
 	end)

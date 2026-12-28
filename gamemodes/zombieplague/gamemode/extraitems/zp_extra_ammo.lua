@@ -1,8 +1,14 @@
+local ZP = ZombiePlague
+local ExtraItem = ZP.ExtraItem
+local WeaponManager = ZP.WeaponManager
+
 ExtraItem.ID = "ZPExtraAmmo"
 ExtraItem.Name = "ExtraItemExtraAmmoName"
 ExtraItem.Price = 3
 function ExtraItem:OnBuy(ply)
-	for k, Weap in pairs(ply:GetWeapons()) do
+	local Weapons = ply:GetWeapons()
+	for k = 1, #Weapons do
+		local Weap = Weapons[k]
 		if WeaponManager:IsChoosableWeapon(Weap:GetClass()) then
 			if Weap:GetMaxClip1() then
 				ply:GiveAmmo(Weap:GetMaxClip1() * 15, Weap:GetPrimaryAmmoType(), true)

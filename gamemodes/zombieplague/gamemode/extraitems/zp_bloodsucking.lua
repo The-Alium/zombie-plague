@@ -1,3 +1,8 @@
+local ZP = ZombiePlague
+local ExtraItem = ZP.ExtraItem
+local ITEM_ZOMBIE = ZP.ITEM_ZOMBIE
+local RoundManager = ZP.RoundManager
+
 ExtraItem.ID = "ZPBloodSucking"
 ExtraItem.Name = "ExtraItemBloodSuckingName"
 ExtraItem.Price = 10
@@ -8,7 +13,7 @@ function ExtraItem:OnBuy(ply)
 end
 
 function ExtraItem:CanBuy(ply)
-	return RoundManager:IsPlayingRound() && !RoundManager:IsSpecialRound() && ply:Alive()
+	return RoundManager:IsPlayingRound() and not RoundManager:IsSpecialRound() and ply:Alive() and ply:IsZombie() and not ply:GetNW2Bool("ZPHasBloodSucking", false)
 end
 
 hook.Add("ZPInfectionEvent", "ZPBloodSucking", function(_, attacker)

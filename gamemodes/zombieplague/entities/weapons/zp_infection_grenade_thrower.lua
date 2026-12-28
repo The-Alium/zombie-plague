@@ -1,3 +1,9 @@
+local ZP = ZombiePlague
+local EXPLODE_ON_HIT_MODE = ZP.EXPLODE_ON_HIT_MODE
+local ARM_ON_HIT_MODE = ZP.ARM_ON_HIT_MODE
+local TIME_MODE = ZP.TIME_MODE
+local Dictionary = ZP.Dictionary
+
 SWEP.PrintName			= "Infection Grenade"
 SWEP.Author			= "The Fire Fuchs"
 SWEP.Instructions		= "Infects an enemy"
@@ -89,7 +95,7 @@ function SWEP:PrimaryAttack()
 end
 
 function SWEP:SecondaryAttack()
---[[ 	if !self.Reloading then
+--[[ 	if not self.Reloading then
 		self.ProjectileMode = (self.ProjectileMode + 1) % 3
 
 		self.Weapon:SendWeaponAnim(ACT_VM_SECONDARYATTACK)
@@ -139,10 +145,10 @@ function SWEP:ShootGrenade()
 	if CLIENT then return false end
 
 	local Owner = self:GetOwner()
-	if !IsValid(Owner) then return false end
+	if not IsValid(Owner) then return false end
 
 	local Ent = ents.Create("zp_infection_grenade")
-	if !IsValid(Ent) then return false end
+	if not IsValid(Ent) then return false end
 
 	Ent:SetOwner(Owner)
 	Ent:SetMode(self.ProjectileMode)
@@ -158,7 +164,7 @@ function SWEP:ShootGrenade()
 	Ent:Spawn()
 
 	local Phys = Ent:GetPhysicsObject()
-	if !IsValid(Phys) then
+	if not IsValid(Phys) then
 		Ent:Remove()
 		return false
 	end
@@ -179,7 +185,7 @@ function SWEP:WeaponStripIdentifier()
 end
 
 function SWEP:Deploy()
-	if self:Clip1() == 0 && !self.Reloading && !self.Thrown then
+	if self:Clip1() == 0 and not self.Reloading and not self.Thrown then
 		self:Reload()
 	end
 

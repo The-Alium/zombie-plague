@@ -56,7 +56,7 @@ function SWEP:PostKnifePrimaryAttack()
 	if self:GetRightAttack() then
 		anim = "misscenter2"
 	end
-	self:SetRightAttack(!self:GetRightAttack())
+	self:SetRightAttack(not self:GetRightAttack())
 
 	local vm = self:GetOwner():GetViewModel()
 	vm:SendViewModelMatchingSequence( vm:LookupSequence( anim ) )

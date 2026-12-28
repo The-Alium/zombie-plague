@@ -1,4 +1,15 @@
 
+local Lerp = Lerp
+local FrameTime = FrameTime
+local LocalPlayer = LocalPlayer
+local ScrW = ScrW
+local ScrH = ScrH
+local math_floor = math.floor
+local surface_SetDrawColor = surface.SetDrawColor
+local surface_DrawRect = surface.DrawRect
+local surface_SetMaterial = surface.SetMaterial
+local surface_DrawTexturedRect = surface.DrawTexturedRect
+
 --[[-------------------------------------------------------------------------
 crosshair color
 ---------------------------------------------------------------------------]]
@@ -54,15 +65,15 @@ local function DrawOutlineBox(x, y, w, h, color, thicknessColor, thickness)
 	local thicknessColor = thicknessColor or color_black
 	local color = color or color_white
 
-	surface.SetDrawColor(color.r, color.g, color.b, color.a)
-	surface.DrawRect(x, y, w, h)
+	surface_SetDrawColor(color.r, color.g, color.b, color.a)
+	surface_DrawRect(x, y, w, h)
 
-	surface.SetDrawColor(thicknessColor.r, thicknessColor.g, thicknessColor.b, thicknessColor.a)
-	surface.DrawRect(x, y, w, thickness)
-	surface.DrawRect(x, y, thickness, h)
+	surface_SetDrawColor(thicknessColor.r, thicknessColor.g, thicknessColor.b, thicknessColor.a)
+	surface_DrawRect(x, y, w, thickness)
+	surface_DrawRect(x, y, thickness, h)
 
-	surface.DrawRect(x + (w - thickness), y, thickness, h)
-	surface.DrawRect(x, y + (h - thickness), w, thickness)
+	surface_DrawRect(x + (w - thickness), y, thickness, h)
+	surface_DrawRect(x, y + (h - thickness), w, thickness)
 end
 
 local function evenNum(n1, n2)
@@ -83,18 +94,18 @@ function FFDrawCrosshair(ply, punch, spread, x, y)
 		dot_x, dot_y = x, y
 	end
 
-	if !cv_crosshair_dot_dynamic:GetBool() then
+	if not cv_crosshair_dot_dynamic:GetBool() then
 		dot_x, dot_y = x, y
 	else
 		dot_x, dot_y = Lerp(FrameTime() * 4, dot_x, x), Lerp(FrameTime() * 4, dot_y, y)
 	end
 
 	local size_line_w = 13
-	local size_line_h = (cv_crosshair_line_width:GetInt() % 2 != 0 and cv_crosshair_line_width:GetInt() + 1 or cv_crosshair_line_width:GetInt()) + 2
+	local size_line_h = (cv_crosshair_line_width:GetInt() % 2 ~= 0 and cv_crosshair_line_width:GetInt() + 1 or cv_crosshair_line_width:GetInt()) + 2
 
 	local x_add = cv_crosshair_size:GetInt()
 
-	x_add = math.floor(evenNum(x_add, 1))
+	x_add = math_floor(evenNum(x_add, 1))
 
 
 	calc_spead = Lerp(FrameTime() * 15, calc_spead, (spread) * 500)
@@ -108,7 +119,7 @@ function FFDrawCrosshair(ply, punch, spread, x, y)
 		x_add = x_add + (calc_spead)
 	end
 
-	surface.SetDrawColor( color_crosshair.r, color_crosshair.g, color_crosshair.b, color_crosshair.a )
+	surface_SetDrawColor( color_crosshair.r, color_crosshair.g, color_crosshair.b, color_crosshair.a )
 
 	--left
 	DrawOutlineBox(x + x_add, y - (size_line_h * 0.5), size_line_w, size_line_h, color_crosshair)
@@ -138,7 +149,7 @@ function SWEP:DoDrawCrosshair( x, y )
 		return true
 	end
 
-	if !cv_crosshair_draw_default:GetBool() then
+	if not cv_crosshair_draw_default:GetBool() then
 		local ply = self:GetOwner()
 		local punch = self:GetViewPunch2()
 
@@ -156,8 +167,8 @@ hook.Add("ReceiveWeaponShot", "DetectShot", function(ply2, ent, pos)
 		local midY = ScrH() * 0.5
 		pos = pos:ToScreen()
 
-		dot_x = math.floor(pos.x + 1)
-		dot_y = math.floor(pos.y)
+		dot_x = math_floor(pos.x + 1)
+		dot_y = math_floor(pos.y)
 
 		if dot_y > midY then
 			dot_y = midY

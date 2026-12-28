@@ -1,5 +1,7 @@
-ParticleEffectManager = {}
  
+local ZP = ZombiePlague
+local ParticleEffectManager = ZP.ParticleEffectManager
+
 function ParticleEffectManager:EmitExplosion(ParticleAmount, Color, Pos)
     local Explosion = {
         Pos = Pos,
@@ -7,7 +9,7 @@ function ParticleEffectManager:EmitExplosion(ParticleAmount, Color, Pos)
     }
 
     for i = 1, ParticleAmount do
-        table.insert(Explosion.ParticleInformations, self:CreateExplosionParticleEffect(Color))
+        Explosion.ParticleInformations[#Explosion.ParticleInformations + 1] = self:CreateExplosionParticleEffect(Color)
     end
 
     self:EmitParticleEffect(Explosion)

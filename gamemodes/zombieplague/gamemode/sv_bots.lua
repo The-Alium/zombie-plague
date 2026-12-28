@@ -5,6 +5,21 @@
 -- 3. Bots require a navmesh with pre-placed hiding spots, bots may not be suitable for custom maps;
 -- 4. Bots have problems with SetColor on the spawn, it is recommended not to use playermodels with color parts.
 
+local ZP = ZombiePlague
+local TEAM_HUMANS = ZP.TEAM_HUMANS
+local TEAM_ZOMBIES = ZP.TEAM_ZOMBIES
+local WEAPON_PRIMARY = ZP.WEAPON_PRIMARY
+local WEAPON_SECONDARY = ZP.WEAPON_SECONDARY
+local WEAPON_MELEE = ZP.WEAPON_MELEE
+local ANTIDOTE_GRENADE = ZP.ANTIDOTE_GRENADE
+local RoundManager = ZP.RoundManager
+local WeaponManager = ZP.WeaponManager
+local ExtraItemsManager = ZP.ExtraItemsManager
+local CurTime = CurTime
+local IsValid = IsValid
+local math_random = math.random
+local math_max = math.max
+
 if not SERVER then return end
 
 local NAMES = {
@@ -81,14 +96,22 @@ local function AddBot()
     end
 
     local used = {}
-    for _, p in ipairs(player.GetBots()) do used[p:Nick()] = true end
+    for _, p in player.Iterator() do
+        if not p:IsBot() then continue end
+        used[p:Nick()] = true
+    end
 
     local pool = {}
-    for _, n in ipairs(NAMES) do
+    for i = 1, #NAMES do
+    	local n = NAMES[i]
         if not used[n] then pool[#pool + 1] = n end
     end
 
-    local name = #pool > 0 and pool[math.random(#pool)] or ("Bot #" .. (#player.GetBots() + 1))
+    local botCount = 0
+    for _, p in player.Iterator() do
+        if p:IsBot() then botCount = botCount + 1 end
+    end
+    local name = #pool > 0 and pool[math_random(#pool)] or ("Bot #" .. (botCount + 1))
     local bot = player.CreateNextBot(name)
 
     if not IsValid(bot) then
@@ -97,7 +120,7 @@ local function AddBot()
     end
 
     bot.LeadBot = true
-    bot.LeadBotModel = HUMAN_MODELS[math.random(#HUMAN_MODELS)]
+    bot.LeadBotModel = HUMAN_MODELS[math_random(#HUMAN_MODELS)]
     MakeController(bot)
     RoundManager:AddPlayerToPlay(bot)
 
@@ -116,7 +139,8 @@ end
 
 cvars.AddChangeCallback("zp_bot_quota", function(_, old, new)
     if (tonumber(old) or 0) > 0 and (tonumber(new) or 0) < 1 then
-        for _, bot in ipairs(player.GetBots()) do
+        for _, bot in player.Iterator() do
+            if not bot:IsBot() then continue end
             if bot.LeadBot then bot:Kick() end
         end
     end
@@ -125,7 +149,8 @@ end)
 local addPause = 0
 
 timer.Create("LeadBot_Tick", 0.5, 0, function()
-    for _, bot in ipairs(player.GetBots()) do
+    for _, bot in player.Iterator() do
+        if not bot:IsBot() then continue end
         if bot.LeadBot and bot:Alive() then
             local wep = bot:GetActiveWeapon()
 
@@ -140,11 +165,16 @@ timer.Create("LeadBot_Tick", 0.5, 0, function()
     if quota < 1 or addPause > CurTime() then return end
 
     local bots = {}
-    for _, bot in ipairs(player.GetBots()) do
+    for _, bot in player.Iterator() do
+        if not bot:IsBot() then continue end
         if bot.LeadBot then bots[#bots + 1] = bot end
     end
 
-    local want = math.max(quota - #player.GetHumans(), 0)
+    local humanCount = 0
+    for _, ply in player.Iterator() do
+        if not ply:IsBot() then humanCount = humanCount + 1 end
+    end
+    local want = math_max(quota - humanCount, 0)
 
     if #bots > want then
         bots[#bots]:Kick()
@@ -224,7 +254,7 @@ local function NearestPlayer(bot, team)
     local best, bestD
     local pos = bot:GetPos()
 
-    for _, ply in ipairs(player.GetAll()) do
+    for _, ply in player.Iterator() do
         if ply ~= bot and ply:Alive() and (not team or ply:Team() == team) then
             local d = ply:GetPos():DistToSqr(pos)
 
@@ -255,7 +285,7 @@ local function QueueAct(c, names, minDelay, maxDelay, cond, force, face)
     if c.Act and not force then return end
 
     c.Act = {
-        name = names[math.random(#names)],
+        name = names[math_random(#names)],
         at = CurTime() + math.Rand(minDelay, maxDelay),
         cond = cond,
         face = face,
@@ -267,8 +297,12 @@ local Spots
 local function BuildSpots()
     Spots = {}
 
-    for _, area in ipairs(navmesh.GetAllNavAreas()) do
-        for _, pos in ipairs(area:GetHidingSpots(1)) do
+    local NavAreas = navmesh.GetAllNavAreas()
+    for i = 1, #NavAreas do
+    	local area = NavAreas[i]
+        local HidingSpots = area:GetHidingSpots(1)
+        for j = 1, #HidingSpots do
+        	local pos = HidingSpots[j]
             Spots[#Spots + 1] = {area, pos}
         end
     end
@@ -281,7 +315,7 @@ local function RandomSpot(c)
         return c:FindSpot("random", {radius = 12500})
     end
 
-    local s = Spots[math.random(#Spots)]
+    local s = Spots[math_random(#Spots)]
 
     if c.loco:IsAreaTraversable(s[1]) then
         return s[2]
@@ -311,7 +345,8 @@ local LOOK_RANGE_SQR = 1500 * 1500
 local function FindLookingPlayer(bot)
     local center = bot:WorldSpaceCenter()
 
-    for _, ply in ipairs(player.GetHumans()) do
+    for _, ply in player.Iterator() do
+        if ply:IsBot() then continue end
         if ply ~= bot and ply:Alive() then
             local from = ply:EyePos()
             local to = center - from
@@ -353,7 +388,8 @@ local function PickHidingSpot(bot, c, nearest)
 
         count = 0
 
-        for _, s in ipairs(Spots) do
+        for i = 1, #Spots do
+        	local s = Spots[i]
             if not rejected[s] and not SpotTaker(s, bot) then
                 if nearest then
                     local d = pos:DistToSqr(s[2])
@@ -365,7 +401,7 @@ local function PickHidingSpot(bot, c, nearest)
                 else
                     count = count + 1
 
-                    if math.random(count) == 1 then pick = s end
+                    if math_random(count) == 1 then pick = s end
                 end
             end
         end
@@ -385,7 +421,8 @@ end
 local function ClaimSpot(bot, entry, now)
     SpotClaims[entry] = bot
 
-    for _, other in ipairs(player.GetBots()) do
+    for _, other in player.Iterator() do
+        if not other:IsBot() then continue end
         local oc = other.ControllerBot
 
         if other ~= bot and other.LeadBot and other:Alive() and other:Team() == TEAM_HUMANS
@@ -408,14 +445,14 @@ local function HumanSeekHidingSpot(bot, c, pos, now)
         bot.hidingspot, bot.hidingentry = PickHidingSpot(bot, c, false)
         c.SpotAlert = false
         c.LastSegmented = now + 60
-        c.MeleeToSpot = math.random() <= 0.75
+        c.MeleeToSpot = math_random() <= 0.75
         SetAtHidingSpot(c, false)
     elseif pos:DistToSqr(bot.hidingspot) < 1200 then
         if entry and SpotClaims[entry] ~= bot and not SpotTaker(entry, bot) then
             ClaimSpot(bot, entry, now)
         end
 
-        if not c.AtHidingSpot and math.random() <= 0.30 then
+        if not c.AtHidingSpot and math_random() <= 0.30 then
             QueueAct(c, ACT_AT_SPOT, 1, 3, "hide", nil, "nearest")
         end
 
@@ -459,7 +496,7 @@ local function RandomWeaponOfType(weaponType)
     local data = WeaponPools[weaponType]
     if not data or #data.pool == 0 then return nil end
 
-    return data.pool[math.random(#data.pool)]
+    return data.pool[math_random(#data.pool)]
 end
 
 local function StripWeaponsOfType(bot, weaponType)
@@ -468,7 +505,9 @@ local function StripWeaponsOfType(bot, weaponType)
     local data = WeaponPools[weaponType]
     if not data then return end
 
-    for _, wep in ipairs(bot:GetWeapons()) do
+    local Weapons = bot:GetWeapons()
+    for i = 1, #Weapons do
+    	local wep = Weapons[i]
         if IsValid(wep) and data.byClass[wep:GetClass()] then
             bot:StripWeapon(wep:GetClass())
         end
@@ -481,7 +520,9 @@ local function FindWeaponOfType(bot, weaponType)
     local data = WeaponPools[weaponType]
     if not data then return nil end
 
-    for _, wep in ipairs(bot:GetWeapons()) do
+    local Weapons = bot:GetWeapons()
+    for i = 1, #Weapons do
+    	local wep = Weapons[i]
         if IsValid(wep) and data.byClass[wep:GetClass()] then
             return wep
         end
@@ -532,7 +573,7 @@ local function HasNearbyZombieAlly(bot, radius)
     local pos = bot:GetPos()
     local radiusSqr = radius * radius
 
-    for _, ply in ipairs(player.GetAll()) do
+    for _, ply in player.Iterator() do
         if ply ~= bot and ply:Alive() and ply:Team() == TEAM_ZOMBIES
         and ply:GetPos():DistToSqr(pos) <= radiusSqr then
             return true
@@ -564,7 +605,7 @@ end
 
 local zombiesAppearedThisRound = false
 
-hook.Add("ZPRoundEnd", "LeadBot_ExtraItemsRoundReset", function()
+hook.Add("ZPEndRound", "LeadBot_ExtraItemsRoundReset", function()
     zombiesAppearedThisRound = false
 end)
 
@@ -572,7 +613,7 @@ timer.Create("LeadBot_ExtraItems", 0.5, 0, function()
     if not zombiesAppearedThisRound then
         local zombiesExist = false
 
-        for _, ply in ipairs(player.GetAll()) do
+        for _, ply in player.Iterator() do
             if ply:Alive() and ply:Team() == TEAM_ZOMBIES then
                 zombiesExist = true
                 break
@@ -582,10 +623,11 @@ timer.Create("LeadBot_ExtraItems", 0.5, 0, function()
         if zombiesExist then
             zombiesAppearedThisRound = true
 
-            for _, bot in ipairs(player.GetBots()) do
+            for _, bot in player.Iterator() do
+                if not bot:IsBot() then continue end
                 if bot.LeadBot and bot:Alive() and bot:Team() == TEAM_HUMANS
                 and not IsSpecialRole(bot)
-                and bot:GetAmmoPacks() >= 30 and math.random() <= 0.25 then
+                and bot:GetAmmoPacks() >= 30 and math_random() <= 0.25 then
                     BuyExtraItem(bot, TEAM_HUMANS, EXTRAITEM_ARMOR)
                 end
             end
@@ -596,11 +638,12 @@ timer.Create("LeadBot_ExtraItems", 0.5, 0, function()
 
     local zombieCount = 0
 
-    for _, ply in ipairs(player.GetAll()) do
+    for _, ply in player.Iterator() do
         if ply:Alive() and ply:Team() == TEAM_ZOMBIES then zombieCount = zombieCount + 1 end
     end
 
-    for _, bot in ipairs(player.GetBots()) do
+    for _, bot in player.Iterator() do
+        if not bot:IsBot() then continue end
         if bot.LeadBot and bot:Alive() and bot:Team() == TEAM_ZOMBIES and IsValid(bot.ControllerBot) then
             local c = bot.ControllerBot
 
@@ -608,7 +651,7 @@ timer.Create("LeadBot_ExtraItems", 0.5, 0, function()
                 bot.BloodRolled = true
 
                 if not IsSpecialRole(bot) and zombieCount <= 3 and bot:GetAmmoPacks() >= 30
-                and math.random() <= 0.20 then
+                and math_random() <= 0.20 then
                     BuyExtraItem(bot, TEAM_ZOMBIES, EXTRAITEM_BLOOD_SUCKING)
                 end
             end
@@ -617,7 +660,7 @@ timer.Create("LeadBot_ExtraItems", 0.5, 0, function()
                 c.NextMadnessRoll = now + 5
 
                 if not IsSpecialRole(bot) and bot:Health() < 1000
-                and bot:GetAmmoPacks() >= 30 and math.random() <= 0.125 then
+                and bot:GetAmmoPacks() >= 30 and math_random() <= 0.125 then
                     BuyExtraItem(bot, TEAM_ZOMBIES, EXTRAITEM_ZOMBIE_MADNESS)
                 end
             end
@@ -626,7 +669,7 @@ timer.Create("LeadBot_ExtraItems", 0.5, 0, function()
                 c.NextAntidoteRoll = now + 5
 
                 if not bot.AntidotePending and not IsSpecialRole(bot) and bot:GetAmmoPacks() > 30
-                and zombieCount > 1 and not HasNearbyZombieAlly(bot, 512) and math.random() <= 0.20 then
+                and zombieCount > 1 and not HasNearbyZombieAlly(bot, 512) and math_random() <= 0.20 then
                     bot.AntidotePending = now + math.Rand(0.1, 2)
                     bot.AntidoteHold = true
                 end
@@ -648,7 +691,8 @@ timer.Create("LeadBot_ExtraItems", 0.5, 0, function()
         end
     end
 
-    for _, bot in ipairs(player.GetBots()) do
+    for _, bot in player.Iterator() do
+        if not bot:IsBot() then continue end
         if bot.LeadBot and bot:Alive() and bot:Team() == TEAM_HUMANS and IsValid(bot.ControllerBot) then
             local c = bot.ControllerBot
 
@@ -657,11 +701,11 @@ timer.Create("LeadBot_ExtraItems", 0.5, 0, function()
             elseif c.NextTVirusRoll < now then
                 c.NextTVirusRoll = now + math.Rand(20, 60)
 
-                if not IsSpecialRole(bot) and bot:GetAmmoPacks() >= 30 and math.random() <= 0.15 then
+                if not IsSpecialRole(bot) and bot:GetAmmoPacks() >= 30 and math_random() <= 0.15 then
                     local pos = bot:GetPos()
                     local near, allies = {}, 0
 
-                    for _, ply in ipairs(player.GetAll()) do
+                    for _, ply in player.Iterator() do
                         if ply ~= bot and ply:Alive() and ply:Team() == TEAM_HUMANS
                         and ply:GetPos():DistToSqr(pos) <= 65536 then
                             near[#near + 1] = ply
@@ -683,12 +727,13 @@ timer.Create("LeadBot_ExtraItems", 0.5, 0, function()
                     c.TVirusAt = nil
                     c.TVirusTargets = nil
                 else
-                    for _, ply in ipairs(c.TVirusTargets) do
+                    for i = 1, #c.TVirusTargets do
+                    	local ply = c.TVirusTargets[i]
                         if IsValid(ply) and ply:Alive() and ply:Team() == TEAM_ZOMBIES then
                             c.TVirusAt = nil
                             c.TVirusTargets = nil
 
-                            if not IsValid(c.Target) and math.random() <= 0.50 then
+                            if not IsValid(c.Target) and math_random() <= 0.50 then
                                 local zombie = NearestPlayer(bot, TEAM_ZOMBIES)
 
                                 QueueAct(c, ACT_TVIRUS, 0.5, 1, "clear", nil, zombie and zombie:WorldSpaceCenter() or nil)
@@ -748,7 +793,7 @@ hook.Add("StartCommand", "LeadBot_Buttons", function(bot, cmd)
     local targetVisible = not attackingMainTarget or c.TargetVisible
 
     if IsValid(target) and targetVisible
-    and (breakableActive or not c.AreaJump) and math.random(2) == 1
+    and (breakableActive or not c.AreaJump) and math_random(2) == 1
     and (breakableActive or not human or c.AttackTime <= CurTime()) then
         buttons = bor(buttons, IN_ATTACK)
     end
@@ -760,7 +805,7 @@ hook.Add("StartCommand", "LeadBot_Buttons", function(bot, cmd)
             c.NadeThrowAt = CurTime() + 0.5
         end
 
-        local readyAt = math.max(c.NadeThrowAt, wep:GetNextPrimaryFire() or 0)
+        local readyAt = math_max(c.NadeThrowAt, wep:GetNextPrimaryFire() or 0)
 
         if not c.NadeThrown then
             if CurTime() >= readyAt and CurTime() < readyAt + 0.3 then
@@ -770,7 +815,7 @@ hook.Add("StartCommand", "LeadBot_Buttons", function(bot, cmd)
             end
         end
     elseif forceItemReady then
-        if math.random(2) == 1 then
+        if math_random(2) == 1 then
             buttons = bor(buttons, IN_ATTACK)
         end
     end
@@ -908,7 +953,7 @@ hook.Add("SetupMove", "LeadBot_Move", function(bot, mv, cmd)
             local found
             local visibleEnemies = 0
 
-            for _, ply in ipairs(player.GetAll()) do
+            for _, ply in player.Iterator() do
                 if ply ~= bot and ply:Alive() and ply:Team() ~= botTeam then
                     local d = ply:GetPos():DistToSqr(pos)
                     local visible = c:CanSee(ply)
@@ -942,7 +987,7 @@ hook.Add("SetupMove", "LeadBot_Move", function(bot, mv, cmd)
                 c.NextItemRoll = now + 6
 
                 if not IsSpecialRole(bot) and bot:GetAmmoPacks() >= 30 then
-                    local roll = math.random()
+                    local roll = math_random()
 
                     if roll <= 0.05 then
                         BuyExtraItem(bot, TEAM_HUMANS, EXTRAITEM_ANTIDOTE_GRENADE)
@@ -969,7 +1014,7 @@ hook.Add("SetupMove", "LeadBot_Move", function(bot, mv, cmd)
                 if not hadTarget then
                     c.AttackTime = now + math.Rand(0, 1)
 
-                    local roll = math.random()
+                    local roll = math_random()
                     if roll <= 0.5 then
                         c.CombatPosture = "move"
                     elseif roll <= 0.8 then
@@ -981,7 +1026,7 @@ hook.Add("SetupMove", "LeadBot_Move", function(bot, mv, cmd)
                     if not c.ForceItemClass then
                         local nade = bot:GetWeapon(FRAG_GRENADE)
 
-                        if IsValid(nade) and math.random() <= 0.2 then
+                        if IsValid(nade) and math_random() <= 0.2 then
                             c.ForceItemClass = FRAG_GRENADE
                             c.ForceItemDeadline = now + 3
                             c.ForceItemArmed = false
@@ -1001,7 +1046,7 @@ hook.Add("SetupMove", "LeadBot_Move", function(bot, mv, cmd)
                 and c.ChaseHuman:Team() == TEAM_HUMANS)
                 and pos:DistToSqr(c.ChaseHuman:GetPos()) or nil
 
-            for _, ply in ipairs(player.GetAll()) do
+            for _, ply in player.Iterator() do
                 if ply:Alive() and ply:Team() == TEAM_HUMANS then
                     local d = ply:GetPos():DistToSqr(pos)
 
@@ -1026,7 +1071,7 @@ hook.Add("SetupMove", "LeadBot_Move", function(bot, mv, cmd)
 
                 local visibleHumans = 0
 
-                for _, ply in ipairs(player.GetAll()) do
+                for _, ply in player.Iterator() do
                     if ply:Alive() and ply:Team() == TEAM_HUMANS and c:CanSee(ply) then
                         visibleHumans = visibleHumans + 1
                     end
@@ -1035,7 +1080,7 @@ hook.Add("SetupMove", "LeadBot_Move", function(bot, mv, cmd)
                 if visibleHumans > 3 then
                     c.NextItemRoll = now + 6
 
-                    if math.random() <= 0.30 then
+                    if math_random() <= 0.30 then
                         BuyExtraItem(bot, TEAM_ZOMBIES, EXTRAITEM_INFECTION_BOMB)
                         c.ForceItemClass = INFECTION_GRENADE
                         c.ForceItemDeadline = now + 3
@@ -1127,7 +1172,7 @@ hook.Add("SetupMove", "LeadBot_Move", function(bot, mv, cmd)
 
             local watcher = FindLookingPlayer(bot)
 
-            if watcher and math.random() <= 0.30 then
+            if watcher and math_random() <= 0.30 then
                 QueueAct(c, ACT_WATCHED, 0, 0, "clear", nil, watcher:EyePos())
             end
         end
@@ -1164,7 +1209,7 @@ hook.Add("SetupMove", "LeadBot_Move", function(bot, mv, cmd)
             local seq = bot:SelectWeightedSequence(ACT_COMMANDS[act.name] or ACT_IDLE)
 
             if seq and seq > 0 then
-                duration = math.max(duration, bot:SequenceDuration(seq) + 0.2)
+                duration = math_max(duration, bot:SequenceDuration(seq) + 0.2)
             end
 
             c.ActUntil = now + duration
@@ -1304,7 +1349,7 @@ hook.Add("SetupMove", "LeadBot_Move", function(bot, mv, cmd)
         mv:SetSideSpeed(0)
     end
 
-    local lerp  = FrameTime() * math.random(8, 10)
+    local lerp  = FrameTime() * math_random(8, 10)
     local lerpc = FrameTime() * 8
 
     local aimAt = breakableActive and c.Breakable or c.Target
@@ -1344,16 +1389,16 @@ hook.Add("SetupMove", "LeadBot_Move", function(bot, mv, cmd)
         bot.NextSearch = bot.NextSearch or 0
 
         if bot.NextSearch < now then
-            bot.NextSearch = now + math.random(2, 3)
+            bot.NextSearch = now + math_random(2, 3)
 
-            local yaw = math.random(-180, 180)
+            local yaw = math_random(-180, 180)
 
             if c.SpotAlert and c.LastSeenPos then
                 local base = (c.LastSeenPos - bot:GetShootPos()):Angle().y
-                yaw = math.NormalizeAngle(base + math.random(-ALERT_YAW, ALERT_YAW))
+                yaw = math.NormalizeAngle(base + math_random(-ALERT_YAW, ALERT_YAW))
             end
 
-            bot.SearchAngle = Angle(math.random(-CALM_PITCH, CALM_PITCH), yaw, 0)
+            bot.SearchAngle = Angle(math_random(-CALM_PITCH, CALM_PITCH), yaw, 0)
         end
 
         bot:SetEyeAngles(LerpAngle(lerp, bot:EyeAngles(), bot.SearchAngle))
@@ -1381,9 +1426,9 @@ hook.Add("PlayerDeath", "LeadBot_ActOnKill", function(victim, _, attacker)
     local c = attacker.ControllerBot
     if not (IsValid(c) and attacker:Alive()) then return end
 
-    for _, ply in ipairs(player.GetAll()) do
+    for _, ply in player.Iterator() do
         if ply ~= victim and ply:Alive() and ply:Team() == TEAM_ZOMBIES then
-            if math.random() <= 0.20 then
+            if math_random() <= 0.20 then
                 QueueAct(c, ACT_KILL_GROUP, 1, 3, "clear")
             end
 
@@ -1391,7 +1436,7 @@ hook.Add("PlayerDeath", "LeadBot_ActOnKill", function(victim, _, attacker)
         end
     end
 
-    if math.random() <= 0.50 then
+    if math_random() <= 0.50 then
         QueueAct(c, ACT_LAST_KILL, 1, 2, nil, true, c.LastSeenPos or victim:WorldSpaceCenter())
     end
 end)
@@ -1426,7 +1471,7 @@ hook.Add("PlayerSpawn", "LeadBot_Spawn", function(bot)
     c.NadeThrown = nil
     c.Breakable = nil
     c.BreakableTime = nil
-    c.PreferSecondary = math.random() <= 0.1
+    c.PreferSecondary = math_random() <= 0.1
     SetAtHidingSpot(c, false)
 
     c.ForceItemClass = nil
@@ -1443,7 +1488,7 @@ hook.Add("PlayerSpawn", "LeadBot_Spawn", function(bot)
     bot.AntidotePending = nil
 
     bot.NoMoveUntil = nil
-    bot.PendingNoMove = math.random() <= 0.75
+    bot.PendingNoMove = math_random() <= 0.75
 
     timer.Simple(0, function()
         if not (IsValid(bot) and bot:Alive()) then return end

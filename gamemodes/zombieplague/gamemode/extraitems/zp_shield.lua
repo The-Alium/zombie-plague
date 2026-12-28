@@ -1,10 +1,13 @@
+local ZP = ZombiePlague
+local ExtraItem = ZP.ExtraItem
+
 ExtraItem.ID = "ZPShield"
 ExtraItem.Name = "ExtraItemShieldName"
 ExtraItem.Price = 5
 ExtraItem.Order = 7
 function ExtraItem:OnBuy(ply)
 	local Weap = ply:GetWeapon("zp_shield")
-	if !IsValid(Weap) then
+	if not IsValid(Weap) then
 		ply:Give("zp_shield")
 	end
 end

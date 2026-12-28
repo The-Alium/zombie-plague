@@ -1,10 +1,13 @@
-ParticleEffectManager = {}
  
+local ZP = ZombiePlague
+local ParticleEffectManager = ZP.ParticleEffectManager
+
 function ParticleEffectManager:EmitParticleEffect(ParticleEffectInformation)
     local Emitter = ParticleEmitter(ParticleEffectInformation.Pos)
     local ParticleInformations = ParticleEffectInformation.ParticleInformations
 
-    for Key, Info in pairs(ParticleInformations) do
+    for Key = 1, #ParticleInformations do
+    	local Info = ParticleInformations[Key]
         local EffectColor = Info.Color
         local Particle = Emitter:Add(Info.File, ParticleEffectInformation.Pos)
         Particle:SetVelocity(Info.Velocity)

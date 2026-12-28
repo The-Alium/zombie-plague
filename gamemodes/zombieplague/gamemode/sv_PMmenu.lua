@@ -1,4 +1,8 @@
-PModelsManager = { PMs =
+local ZP = ZombiePlague
+local PModelsManager = ZP.PModelsManager
+
+do
+	local init = { PMs =
     {
         ["PMPhoenix"] = { Model = "models/player/phoenix.mdl", Color = Vector(50/255, 50/255, 50/255) },
         ["PMElite"] = { Model = "models/player/leet.mdl", Color = Vector(80/255, 90/255, 0) },
@@ -24,6 +28,11 @@ PModelsManager = { PMs =
         ["PMUmbrellaUnit"] = { Model = "models/player/umbrella_corp_zp.mdl" },
     },
 }
+	local _zp_dst = ZombiePlague.PModelsManager
+	for _zp_k, _zp_v in pairs(init) do
+		_zp_dst[_zp_k] = _zp_v
+	end
+end
 
 local PMValidationTable = {}
 

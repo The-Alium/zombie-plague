@@ -1,3 +1,17 @@
+local ZP = ZombiePlague
+local DEATH_NOTICE_FRIENDLY_VICTIM = ZP.DEATH_NOTICE_FRIENDLY_VICTIM
+local DEATH_NOTICE_FRIENDLY_ATTACKER = ZP.DEATH_NOTICE_FRIENDLY_ATTACKER
+local safe_killicon = ZP.safe_killicon
+local CurTime = CurTime
+local ScrW = ScrW
+local ScrH = ScrH
+local IsValid = IsValid
+local LocalPlayer = LocalPlayer
+local math_floor = math.floor
+local math_Clamp = math.Clamp
+local math_ceil = math.ceil
+local draw_SimpleText = draw.SimpleText
+
 include("cl_safe_killicons.lua")
 
 local hud_deathnotice_time = CreateConVar( "hud_deathnotice_time", "6", FCVAR_NONE, "Amount of time to show death notice (kill feed) for" )
@@ -87,7 +101,7 @@ local function HandleAchievements( victimType )
 		achievements.IncGoodies()
 	end
 
-	if ( !bIsFriend && !bIsEnemy ) then
+	if ( not bIsFriend and not bIsEnemy ) then
 		achievements.IncBystander()
 	end
 
@@ -100,8 +114,8 @@ net.Receive( "PlayerKilledByPlayer", function()
 	local inflictor	= net.ReadString()
 	local attacker	= net.ReadEntity()
 
-	if ( !IsValid( attacker ) ) then return end
-	if ( !IsValid( victim ) ) then return end
+	if ( not IsValid( attacker ) ) then return end
+	if ( not IsValid( victim ) ) then return end
 
 	hook.Run( "AddDeathNotice", attacker:Name(), attacker:Team(), inflictor, victim:Name(), victim:Team(), 0 )
 
@@ -110,7 +124,7 @@ end )
 net.Receive( "PlayerKilledSelf", function()
 
 	local victim = net.ReadEntity()
-	if ( !IsValid( victim ) ) then return end
+	if ( not IsValid( victim ) ) then return end
 
 	hook.Run( "AddDeathNotice", nil, 0, "suicide", victim:Name(), victim:Team(), 0 )
 
@@ -119,7 +133,7 @@ end )
 net.Receive( "PlayerKilled", function()
 
 	local victim = net.ReadEntity()
-	if ( !IsValid( victim ) ) then return end
+	if ( not IsValid( victim ) ) then return end
 
 	local inflictor = net.ReadString()
 	local attacker = net.ReadString()
@@ -137,11 +151,11 @@ net.Receive( "PlayerKilledNPC", function()
 	--
 	-- For some reason the killer isn't known to us, so don't proceed.
 	--
-	if ( !IsValid( attacker ) ) then return end
+	if ( not IsValid( attacker ) ) then return end
 
 	hook.Run( "AddDeathNotice", attacker:Name(), attacker:Team(), inflictor, "#" .. victimtype, -1, 0 )
 
-	local bIsLocalPlayer = ( IsValid( attacker ) && attacker == LocalPlayer() )
+	local bIsLocalPlayer = ( IsValid( attacker ) and attacker == LocalPlayer() )
 	if ( bIsLocalPlayer ) then
 		HandleAchievements( victimtype )
 	end
@@ -159,8 +173,6 @@ net.Receive( "NPCKilledNPC", function()
 end )
 
 -- The new way
-DEATH_NOTICE_FRIENDLY_VICTIM = 1
-DEATH_NOTICE_FRIENDLY_ATTACKER = 2
 --DEATH_NOTICE_HEADSHOT = 4
 --DEATH_NOTICE_PENETRATION = 8
 net.Receive( "DeathNoticeEvent", function()
@@ -185,15 +197,15 @@ net.Receive( "DeathNoticeEvent", function()
 
 	local flags = net.ReadUInt( 8 )
 
-	local bIsLocalPlayer = ( isentity( attacker ) && IsValid( attacker ) && attacker == LocalPlayer() )
-	if ( bIsLocalPlayer && isstring( victim ) ) then
+	local bIsLocalPlayer = ( isentity( attacker ) and IsValid( attacker ) and attacker == LocalPlayer() )
+	if ( bIsLocalPlayer and isstring( victim ) ) then
 		HandleAchievements( victim )
 	end
 
 	local team_a = -1
 	local team_v = -1
-	if ( bit.band( flags, DEATH_NOTICE_FRIENDLY_VICTIM ) != 0 ) then team_v = -2 end
-	if ( bit.band( flags, DEATH_NOTICE_FRIENDLY_ATTACKER ) != 0 ) then team_a = -2 end
+	if ( bit.band( flags, DEATH_NOTICE_FRIENDLY_VICTIM ) ~= 0 ) then team_v = -2 end
+	if ( bit.band( flags, DEATH_NOTICE_FRIENDLY_ATTACKER ) ~= 0 ) then team_a = -2 end
 
 	-- Handle player entities
 	if ( isentity( attacker ) and attacker:IsValid() and attacker:IsPlayer() ) then team_a = attacker:Team() attacker = attacker:Name() end
@@ -242,18 +254,18 @@ function GM:AddDeathNotice( attacker, team1, inflictor, victim, team2, flags )
 	Death.color1	= getDeathColor( team1, Death.left )
 	Death.color2	= getDeathColor( team2, Death.right )
 
-	table.insert( Deaths, Death )
+	Deaths[#Deaths + 1] = Death
 
 end
 
 local function DrawDeath( x, y, death, time )
 
 	local w, h = killicon.GetSize( death.icon )
-	if ( !w or !h ) then return end
+	if ( not w or not h ) then return end
 
 	local fadeout = ( death.time + time ) - CurTime()
 
-	local alpha = math.Clamp( fadeout * 255, 0, 255 )
+	local alpha = math_Clamp( fadeout * 255, 0, 255 )
 	death.color1.a = alpha
 	death.color2.a = alpha
 
@@ -262,13 +274,13 @@ local function DrawDeath( x, y, death, time )
 
 	-- Draw KILLER
 	if ( death.left ) then
-		draw.SimpleText( death.left, "ChatFont", x - ( w / 2 ) - 16, y + h / 2, death.color1, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER )
+		draw_SimpleText( death.left, "ChatFont", x - ( w / 2 ) - 16, y + h / 2, death.color1, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER )
 	end
 
 	-- Draw VICTIM
-	draw.SimpleText( death.right, "ChatFont", x + ( w / 2 ) + 16, y + h / 2, death.color2, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER )
+	draw_SimpleText( death.right, "ChatFont", x + ( w / 2 ) + 16, y + h / 2, death.color2, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER )
 
-	return math.ceil( y + h * 0.75 )
+	return math_ceil( y + h * 0.75 )
 
 	-- Font killicons are too high when height corrected, and changing that is not backwards compatible
 	--return math.ceil( y + math.max( h, 28 ) )
@@ -280,13 +292,14 @@ function GM:DrawDeathNotice( x, y )
 	if ( cl_drawhud:GetInt() == 0 ) then return end
 
 	local time = hud_deathnotice_time:GetFloat()
-	local reset = Deaths[1] != nil -- Don't reset it if there's nothing in it
+	local reset = Deaths[1] ~= nil -- Don't reset it if there's nothing in it
 
 	x = x * ScrW()
 	y = y * ScrH()
 
 	-- Draw
-	for k, Death in ipairs( Deaths ) do
+	for k = 1, #Deaths do
+		local Death = Deaths[k]
 
 		if ( Death.time + time > CurTime() ) then
 
@@ -299,7 +312,7 @@ function GM:DrawDeathNotice( x, y )
 			Death.lerp.x = x
 			Death.lerp.y = y
 
-			y = DrawDeath( math.floor( x ), math.floor( y ), Death, time )
+			y = DrawDeath( math_floor( x ), math_floor( y ), Death, time )
 			reset = false
 
 		end

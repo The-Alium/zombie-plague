@@ -23,6 +23,7 @@ local function AddResourceFile( relPath )
 
 end
 
-for _, relPath in ipairs( KillIconMaterials ) do
+for i = 1, #KillIconMaterials do
+	local relPath = KillIconMaterials[i]
 	AddResourceFile( relPath )
 end

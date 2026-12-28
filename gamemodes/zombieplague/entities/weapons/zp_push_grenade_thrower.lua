@@ -1,5 +1,11 @@
 --AddCSLuaFile("sck_base.lua")
 
+local ZP = ZombiePlague
+local EXPLODE_ON_HIT_MODE = ZP.EXPLODE_ON_HIT_MODE
+local ARM_ON_HIT_MODE = ZP.ARM_ON_HIT_MODE
+local TIME_MODE = ZP.TIME_MODE
+local Dictionary = ZP.Dictionary
+
 include( "sck_base.lua" )
 
 SWEP.PrintName			= "Push Grenade"
@@ -174,14 +180,14 @@ function SWEP:ShootGrenade(weak)
 
 	if weak == nil then weak = false end
 
-	if !Owner:IsValid() then return end
+	if not Owner:IsValid() then return end
 
 	if CLIENT then return end
 
 	local Ent = ents.Create("zp_push_grenade")
 	Ent:SetOwner(Owner)
 
-	if !Ent:IsValid() then return end
+	if not Ent:IsValid() then return end
 
 	Ent:SetMode(self.ProjectileMode)
 	Ent:SetExplosionDelay(self.ProjectileDelay)
@@ -196,7 +202,7 @@ function SWEP:ShootGrenade(weak)
 	Ent:Spawn()
 
 	local Phys = Ent:GetPhysicsObject()
-	if !Phys:IsValid() then
+	if not Phys:IsValid() then
 		Ent:Remove()
 		return
 	end
@@ -221,7 +227,7 @@ function SWEP:Deploy()
 	end
 
 	if SERVER then
-		if self:Clip1() == 0 && !self.Reloading then
+		if self:Clip1() == 0 and not self.Reloading then
 			self:Remove()
 		end
 	end

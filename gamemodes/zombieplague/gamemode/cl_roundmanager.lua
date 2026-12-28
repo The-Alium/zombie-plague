@@ -1,3 +1,6 @@
+local ZP = ZombiePlague
+local RoundManager = ZP.RoundManager
+
 function RoundManager:SetTimer(Timer)
 	self.Timer = CurTime() + Timer
 end

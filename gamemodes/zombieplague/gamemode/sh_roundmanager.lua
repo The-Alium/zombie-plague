@@ -1,4 +1,10 @@
-RoundManager = {}
+
+local ZP = ZombiePlague
+local TEAM_HUMANS = ZP.TEAM_HUMANS
+local TEAM_ZOMBIES = ZP.TEAM_ZOMBIES
+local ROUND_WAITING_PLAYERS = ZP.ROUND_WAITING_PLAYERS
+local ROUND_PLAYING = ZP.ROUND_PLAYING
+local RoundManager = ZP.RoundManager
 
 function RoundManager:SetSpecialRound(SpecialRound)
 	SetGlobalBool("SpecialRound", SpecialRound)
@@ -19,10 +25,10 @@ function RoundManager:SetRoundType(RoundType)
 	SetGlobalString("RoundType", RoundType)
 end
 function RoundManager:IsSpecialRound()
-	return GetGlobalInt("SpecialRound", false)
+	return GetGlobalBool("SpecialRound", false)
 end
 function RoundManager:IsRespawn()
-	return GetGlobalInt("Respawn", false)
+	return GetGlobalBool("Respawn", false)
 end
 function RoundManager:IsAllowLateWeaponChoice()
 	return GetGlobalBool("AllowLateWeaponChoice", false)
@@ -44,7 +50,8 @@ function RoundManager:IsRealisticMod()
 end
 function RoundManager:LastHuman()
 	local i = 0
-	for _, ply in ipairs(team.GetPlayers(TEAM_HUMANS)) do
+	for _, ply in player.Iterator() do
+		if ply:Team() ~= TEAM_HUMANS then continue end
 		if ply:Alive() then
 			i = i + 1
 			if i > 1 then
@@ -56,7 +63,8 @@ function RoundManager:LastHuman()
 end
 function RoundManager:LastZombie()
 	local i = 0
-	for _, ply in ipairs(team.GetPlayers(TEAM_ZOMBIES)) do
+	for _, ply in player.Iterator() do
+		if ply:Team() ~= TEAM_ZOMBIES then continue end
 		if ply:Alive() then
 			i = i + 1
 			if i > 1 then
@@ -67,7 +75,8 @@ function RoundManager:LastZombie()
 	return i == 1
 end
 function RoundManager:NoHumans()
-	for i, ply in ipairs(team.GetPlayers(TEAM_HUMANS)) do
+	for i, ply in player.Iterator() do
+		if ply:Team() ~= TEAM_HUMANS then continue end
 		if ply:Alive() then
 			return false
 		end
@@ -75,7 +84,8 @@ function RoundManager:NoHumans()
 	return true
 end
 function RoundManager:NoZombies()
-	for i, ply in pairs(team.GetPlayers(TEAM_ZOMBIES)) do
+	for i, ply in player.Iterator() do
+		if ply:Team() ~= TEAM_ZOMBIES then continue end
 		if ply:Alive() then
 			return false
 		end
@@ -84,7 +94,8 @@ function RoundManager:NoZombies()
 end
 function RoundManager:CountHumansAlive()
 	local i = 0
-	for _, ply in ipairs(team.GetPlayers(TEAM_HUMANS)) do
+	for _, ply in player.Iterator() do
+		if ply:Team() ~= TEAM_HUMANS then continue end
 		if ply:Alive() then
 			i = i + 1
 		end
@@ -93,7 +104,8 @@ function RoundManager:CountHumansAlive()
 end
 function RoundManager:CountZombiesAlive()
 	local i = 0
-	for _, ply in ipairs(team.GetPlayers(TEAM_ZOMBIES)) do
+	for _, ply in player.Iterator() do
+		if ply:Team() ~= TEAM_ZOMBIES then continue end
 		if ply:Alive() then
 			i = i + 1
 		end
@@ -102,18 +114,20 @@ function RoundManager:CountZombiesAlive()
 end
 function RoundManager:GetAliveHumans()
 	local AliveHumans = {}
-	for i, ply in ipairs(team.GetPlayers(TEAM_HUMANS)) do
+	for i, ply in player.Iterator() do
+		if ply:Team() ~= TEAM_HUMANS then continue end
 		if ply:Alive() then
-			table.insert(AliveHumans, ply)
+			AliveHumans[#AliveHumans + 1] = ply
 		end
 	end
 	return AliveHumans
 end
 function RoundManager:GetAliveZombies()
 	local AliveZombies = {}
-	for i, ply in ipairs(team.GetPlayers(TEAM_ZOMBIES)) do
+	for i, ply in player.Iterator() do
+		if ply:Team() ~= TEAM_ZOMBIES then continue end
 		if ply:Alive() then
-			table.insert(AliveZombies, ply)
+			AliveZombies[#AliveZombies + 1] = ply
 		end
 	end
 	return AliveZombies
@@ -121,8 +135,10 @@ end
 function RoundManager:GetAlivePlayers()
 	local AlivePlayers = RoundManager:GetAliveHumans()
 
-	for K, Ply in pairs(RoundManager:GetAliveZombies()) do
-		table.insert(AlivePlayers, Ply)
+	local AliveZombies = RoundManager:GetAliveZombies()
+	for K = 1, #AliveZombies do
+		local Ply = AliveZombies[K]
+		AlivePlayers[#AlivePlayers + 1] = Ply
 	end
 
 	return AlivePlayers

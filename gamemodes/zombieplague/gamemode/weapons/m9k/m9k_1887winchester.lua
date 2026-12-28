@@ -1,3 +1,7 @@
+local ZP = ZombiePlague
+local Weapon = ZP.Weapon
+local WEAPON_PRIMARY = ZP.WEAPON_PRIMARY
+
 Weapon.PrettyName = "Winchester 87"
 Weapon.WeaponID = "m9k_1887winchester"
 Weapon.DamageMultiplier = 1.0

@@ -1,4 +1,14 @@
-ConvarManager = {Convars = {}}
+local ZP = ZombiePlague
+local Commands = ZP.Commands
+local ConvarManager = ZP.ConvarManager
+
+do
+	local init = {Convars = {}}
+	local _zp_dst = ZombiePlague.ConvarManager
+	for _zp_k, _zp_v in pairs(init) do
+		_zp_dst[_zp_k] = _zp_v
+	end
+end
 function ConvarManager:CreateConVar(Convar, Value, CvarEnum, Description)
     CreateConVar(Convar, Value, CvarEnum, Description)
 
@@ -8,17 +18,18 @@ end
 Commands:AddCommand("cvars", "List all cvars available for zombieplague", function(ply)
     local SortedTable = {}
     for k, Cvar in pairs(ConvarManager.Convars) do
-        table.insert(SortedTable, {Name=k, Description=Cvar})
+        SortedTable[#SortedTable + 1] = {Name=k, Description=Cvar}
     end
 
     table.sort(SortedTable, function(CmdA, CmdB) return CmdA.Name < CmdB.Name end)
 
-    SendConsoleMessage(ply, "Convars server list:")
-    for k, Cvar in pairs(SortedTable) do
-        SendConsoleMessage(ply, Cvar.Name .. " - " .. Cvar.Description)
+    ZP.SendConsoleMessage(ply, "Convars server list:")
+    for k = 1, #SortedTable do
+    	local Cvar = SortedTable[k]
+        ZP.SendConsoleMessage(ply, Cvar.Name .. " - " .. Cvar.Description)
     end
 
-    SendColorMessage(ply, "ConvarsPrinted", Color(255, 255, 0))
+    ZP.SendColorMessage(ply, "ConvarsPrinted", Color(255, 255, 0))
 end, "", true)
 
 Commands:AddCommand("makecvarslist", "Make a list of all cvars available for zombieplague", ConvarManager.ListCvars, "", true)

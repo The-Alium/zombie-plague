@@ -1,15 +1,34 @@
-ClassManager = {
-	ZombieClasses = {},
-	HumanClasses = {}
-}
+local ZP = ZombiePlague
+local TEAM_HUMANS = ZP.TEAM_HUMANS
+local TEAM_ZOMBIES = ZP.TEAM_ZOMBIES
+local WARNING_MESSAGE = ZP.WARNING_MESSAGE
+local ZOMBIE_KNIFE = ZP.ZOMBIE_KNIFE
+local PUSH_GRENADE = ZP.PUSH_GRENADE
+local Utils = ZP.Utils
+local Commands = ZP.Commands
+local ClassManager = ZP.ClassManager
+
+do
+	local ClassManager = ZombiePlague.ClassManager
+	ClassManager.ZombieClasses = ClassManager.ZombieClasses or {}
+	ClassManager.HumanClasses = ClassManager.HumanClasses or {}
+end
 function ClassManager:SearchClasses()
-	ZPClass = ClassManager:NewZombieClass()
+	self.ZombieClasses = self.ZombieClasses or {}
+	self.HumanClasses = self.HumanClasses or {}
+
+	local ZPClass = ClassManager:NewZombieClass()
 	ZPClass.Order = 0
 	ClassManager:AddZPClass("DefaultZombie", ZPClass, TEAM_ZOMBIES)
 
 	ZPClass = ClassManager:NewHumanClass()
 	ZPClass.Order = 0
 	ClassManager:AddZPClass("DefaultHuman", ZPClass, TEAM_HUMANS)
+end
+function ClassManager:EnsureClasses()
+	if not self.HumanClasses or not self.HumanClasses.DefaultHuman or not self.ZombieClasses or not self.ZombieClasses.DefaultZombie then
+		self:SearchClasses()
+	end
 end
 function ClassManager:GetZombieClasses()
 	return ClassManager.ZombieClasses
@@ -42,7 +61,7 @@ function ClassManager:CreateClassAbility(DrainOnActivation, ActivationAction, Re
 end
 local ZPTeamClasses = {}
 function ClassManager:AddZPClass(ClassID, ZPClass, TeamID)
-	if ZombieClass || (TeamID == TEAM_HUMANS || TeamID == TEAM_ZOMBIES) then
+	if ZombieClass or (TeamID == TEAM_HUMANS or TeamID == TEAM_ZOMBIES) then
 		ZPTeamClasses = (TeamID == TEAM_HUMANS) and ClassManager.HumanClasses or ClassManager.ZombieClasses
 		ZPTeamClasses[ClassID] = ZPClass
 
@@ -52,7 +71,21 @@ function ClassManager:AddZPClass(ClassID, ZPClass, TeamID)
 	end
 end
 function ClassManager:GetZPClass(ID, TeamID)
-	return ((TeamID == TEAM_HUMANS) and ClassManager.HumanClasses or ClassManager.ZombieClasses)[ID] or SafeTableRandom(ZPTeamClasses)
+	ClassManager:EnsureClasses()
+	local classes = (TeamID == TEAM_HUMANS) and ClassManager.HumanClasses or ClassManager.ZombieClasses
+	if classes[ID] then return classes[ID] end
+
+	local list = {}
+	for _, class in pairs(classes) do
+		list[#list + 1] = class
+	end
+	if #list == 0 then
+		for _, class in pairs(ZPTeamClasses) do
+			list[#list + 1] = class
+		end
+	end
+	if #list == 0 then return nil end
+	return list[math.random(#list)]
 end
 function ClassManager:SetZPClass(ply, ClassID, TeamID)
 	if TeamID == TEAM_HUMANS then
@@ -129,10 +162,10 @@ function ClassManager:OpenZPClassMenu(ply, IsHuman)
 	net.Send(ply) ]]
 end
 net.Receive("RequestAbility", function(len, ply)
-	if ply:Alive() && ply:Team() != TEAM_SPECTATOR then
+	if ply:Alive() and ply:Team() ~= TEAM_SPECTATOR then
 		local Ability = ply:GetZPClass().Ability
 		if Ability then
-			if !(ply:IsNemesis() || ply:IsSurvivor()) then
+			if not (ply:IsNemesis() or ply:IsSurvivor()) then
 					if Ability:CanUseAbility() then
 						if ply:GetAbilityPower() >= Ability.Drain then
 							if Ability.DrainOnActivation then
@@ -140,19 +173,19 @@ net.Receive("RequestAbility", function(len, ply)
 							end
 							Ability:UseAction(ply)
 						else
-							SendPopupMessage(ply, "NoticeNotEnoughAbilityPower")
+							ZP.SendPopupMessage(ply, "NoticeNotEnoughAbilityPower")
 						end
 					else
-						SendPopupMessage(ply, "NoticeNotAllowed")
+						ZP.SendPopupMessage(ply, "NoticeNotAllowed")
 					end
 				else
-					SendPopupMessage(ply, "NoticeSpecialClassNotAllowed")
+					ZP.SendPopupMessage(ply, "NoticeSpecialClassNotAllowed")
 				end
 			else
-				SendPopupMessage(ply, "NoticeNoAbility")
+				ZP.SendPopupMessage(ply, "NoticeNoAbility")
 			end
 		else
-			SendPopupMessage(ply, "NoticeIsNotAlive")
+			ZP.SendPopupMessage(ply, "NoticeIsNotAlive")
 		end
 end)
 net.Receive("SendHumanClass", function(len, ply)

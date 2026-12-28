@@ -1,3 +1,12 @@
+local ZP = ZombiePlague
+local ZombieKnifeSound = ZP.ZombieKnifeSound
+local CurTime = CurTime
+local IsValid = IsValid
+local math_random = math.random
+local math_sin = math.sin
+local math_cos = math.cos
+local math_pi = math.pi
+
 AddCSLuaFile()
 AddCSLuaFile( "sck_base.lua" )
 
@@ -253,7 +262,7 @@ function SWEP:DoPunch( anim )
 	-- (или наоборот) — выглядело как зеркальная/инвертированная анимация,
 	-- и чем выше пинг — тем чаще и заметнее. Звук по той же причине мог
 	-- дублироваться на высоком пинге.
-	if ( CLIENT && IsFirstTimePredicted() ) then
+	if ( CLIENT and IsFirstTimePredicted() ) then
 		self._punchAnim = {
 			startTime = RealTime(),
 			duration  = PUNCH_DURATION,
@@ -302,7 +311,7 @@ function SWEP:DealDamage()
 		mask = MASK_SHOT_HULL
 	} )
 
-	if ( !IsValid( tr.Entity ) ) then
+	if ( not IsValid( tr.Entity ) ) then
 		tr = util.TraceHull( {
 			start = self.Owner:GetShootPos(),
 			endpos = self.Owner:GetShootPos() + self.Owner:GetAimVector() * self.HitDistance,
@@ -313,7 +322,7 @@ function SWEP:DealDamage()
 		} )
 	end
 
-	if ( tr.Hit && !( game.SinglePlayer() && CLIENT ) ) then
+	if ( tr.Hit and not ( game.SinglePlayer() and CLIENT ) ) then
 		if tr.Entity:IsPlayer() and tr.Entity:Armor() > 0 then
 			self:EmitSound( ArmorHitSound )
 			self:EmitSound( HitSound )
@@ -324,11 +333,11 @@ function SWEP:DealDamage()
 
 	local hit = false
 
-	if ( SERVER && IsValid( tr.Entity ) && ( tr.Entity:IsNPC() || tr.Entity:IsPlayer() || tr.Entity:Health() > 0 ) ) then
+	if ( SERVER and IsValid( tr.Entity ) and ( tr.Entity:IsNPC() or tr.Entity:IsPlayer() or tr.Entity:Health() > 0 ) ) then
 		local dmginfo = DamageInfo()
 
 		local attacker = self.Owner
-		if ( !IsValid( attacker ) ) then attacker = self end
+		if ( not IsValid( attacker ) ) then attacker = self end
 		dmginfo:SetAttacker( attacker )
 
 		dmginfo:SetInflictor( self )
@@ -344,7 +353,7 @@ function SWEP:DealDamage()
 		hit = true
 	end
 
-	if ( SERVER && IsValid( tr.Entity ) ) then
+	if ( SERVER and IsValid( tr.Entity ) ) then
 		local phys = tr.Entity:GetPhysicsObject()
 		if ( IsValid( phys ) ) then
 			phys:ApplyForceOffset( self.Owner:GetAimVector() * 80 * phys:GetMass(), tr.HitPos )
@@ -393,19 +402,19 @@ function SWEP:Think()
 	local curtime = CurTime()
 	local idletime = self:GetNextIdle()
 
-	if ( idletime > 0 && curtime > idletime ) then
-		vm:SendViewModelMatchingSequence( vm:LookupSequence( "fists_idle_0" .. math.random( 1, 2 ) ) )
+	if ( idletime > 0 and curtime > idletime ) then
+		vm:SendViewModelMatchingSequence( vm:LookupSequence( "fists_idle_0" .. math_random( 1, 2 ) ) )
 		self:UpdateNextIdle()
 	end
 
 	local meleetime = self:GetNextMeleeAttack()
 
-	if ( meleetime > 0 && curtime > meleetime ) then
+	if ( meleetime > 0 and curtime > meleetime ) then
 		self:DealDamage()
 		self:SetNextMeleeAttack( 0 )
 	end
 
-	if ( SERVER && curtime > self:GetNextPrimaryFire() + 0.1 ) then
+	if ( SERVER and curtime > self:GetNextPrimaryFire() + 0.1 ) then
 		self:SetCombo( 0 )
 	end
 
@@ -414,7 +423,7 @@ end
 if CLIENT then
 
 	function SWEP:GetPunchProgress()
-		if !self._punchAnim then return 0, 0, nil end
+		if not self._punchAnim then return 0, 0, nil end
 
 		-- RealTime() здесь принципиально важен: этот расчёт идёт в
 		-- ViewModelDrawn (чисто рендер-хук, не predicted), и startTime
@@ -431,13 +440,13 @@ if CLIENT then
 
 		if frac < WINDUP_FRAC then
 			local t = frac / WINDUP_FRAC
-			windupT = math.sin( t * math.pi / 2 )
+			windupT = math_sin( t * math_pi / 2 )
 			strikeT = 0
 		else
 
 			local t = ( frac - WINDUP_FRAC ) / ( 1 - WINDUP_FRAC )
-			windupT = math.cos( t * math.pi / 2 )
-			strikeT = math.sin( t * math.pi )
+			windupT = math_cos( t * math_pi / 2 )
+			strikeT = math_sin( t * math_pi )
 		end
 
 		return windupT, strikeT, animName
@@ -445,10 +454,10 @@ if CLIENT then
 
 	function SWEP:ApplyPunchBoneDeltas( vm )
 		local windupT, strikeT, animName = self:GetPunchProgress()
-		if !animName then return end
+		if not animName then return end
 
 		local data = PunchData[ animName ]
-		if !data then return end
+		if not data then return end
 		local boneDeltas = {}
 
 		if data.windup then
@@ -468,7 +477,7 @@ if CLIENT then
 		end
 		for boneName, delta in pairs( boneDeltas ) do
 			local bone = vm:LookupBone( boneName )
-			if !bone then continue end
+			if not bone then continue end
 
 			vm:ManipulateBoneAngles( bone,
 				vm:GetManipulateBoneAngles( bone ) + delta.ang )
@@ -481,7 +490,7 @@ if CLIENT then
 	end
 
 	function SWEP:GetViewModelPosition( pos, ang )
-		if !self.IronSightsPos and !self.IronSightsAng then return pos, ang end
+		if not self.IronSightsPos and not self.IronSightsAng then return pos, ang end
 
 		-- Смещаем позицию вдоль осей вьюмодели
 		if self.IronSightsPos then

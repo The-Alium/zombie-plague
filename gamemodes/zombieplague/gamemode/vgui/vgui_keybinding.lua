@@ -1,3 +1,8 @@
+local ZP = ZombiePlague
+local KeyManager = ZP.KeyManager
+local Dictionary = ZP.Dictionary
+local OptionMenu = ZP.OptionMenu
+
 local DBindingPanel = {}
 function DBindingPanel:CreateBindingPanel(Parent, GroupID)
     local Width, Height = Parent:GetSize()
@@ -96,16 +101,16 @@ function DBindingPanel:CreateKeyBindingLabeled(Width, EventID, EventName, Catego
     DKeyBindingButton:SetSize(HalfWidth, 30)
     function DKeyBindingButton:OnChange(Num)
         local HasBindedKey = false
-        if Num != KEY_NONE then
+        if Num ~= KEY_NONE then
             for EID, Key in pairs(CategoryKeyBindingList) do
-                if Num == Key && EventID != EID then
+                if Num == Key and EventID ~= EID then
                     HasBindedKey = true
                     break
                 end
             end
         end
         
-        if !HasBindedKey then
+        if not HasBindedKey then
             CategoryKeyBindingList[EventID] = Num
         else
             DKeyBindingButton:SetValue(CategoryKeyBindingList[EventID] or KEY_NONE)

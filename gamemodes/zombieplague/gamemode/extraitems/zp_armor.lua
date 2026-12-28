@@ -1,3 +1,6 @@
+local ZP = ZombiePlague
+local ExtraItem = ZP.ExtraItem
+
 ExtraItem.ID = "ZPArmor"
 ExtraItem.Name = "ExtraItemArmorName"
 ExtraItem.Price = 10
@@ -8,5 +11,5 @@ function ExtraItem:OnBuy(ply)
 end
 
 function ExtraItem:CanBuy(ply)
-	return !ply.BoughtArmor
+	return not ply.BoughtArmor
 end

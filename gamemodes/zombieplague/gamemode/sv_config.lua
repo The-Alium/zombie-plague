@@ -1,19 +1,20 @@
-ZOMBIE_KNIFE = "zp_weapon_fists"
+local ZP = ZombiePlague
+local ZombieKnifeSound = ZP.ZombieKnifeSound
+local ConvarManager = ZP.ConvarManager
 
-INFECTION_BOMB = "zp_infection_grenade_thrower"
-ANTIDOTE_GRENADE = "zp_antidote_grenade_thrower"
-PUSH_GRENADE = "zp_push_grenade_thrower"
-
-ALLOWED_PREFIX = {
+ZP.ALLOWED_PREFIX = {
 	"zm_",
 	"ze_",
 	"zp_"
 }
+local ALLOWED_PREFIX = ZP.ALLOWED_PREFIX
 
-AdminHumanPlayerModel = "models/player/combine_super_soldier.mdl"
-AdminZombiePlayerModel = "models/player/zombie_soldier.mdl"
+ZP.AdminHumanPlayerModel = "models/player/combine_super_soldier.mdl"
+local AdminHumanPlayerModel = ZP.AdminHumanPlayerModel
+ZP.AdminZombiePlayerModel = "models/player/zombie_soldier.mdl"
+local AdminZombiePlayerModel = ZP.AdminZombiePlayerModel
 
-NemesisClass = {
+ZP.NemesisClass = {
 		Health = 5000,
 		Speed = 270,
 		RunSpeed = 270,
@@ -22,7 +23,8 @@ NemesisClass = {
 		Ability = false,
 		PlayerModel = "models/player/zombie_soldier.mdl"
 	}
-SurvivorClass = {
+local NemesisClass = ZP.NemesisClass
+ZP.SurvivorClass = {
 		Health = 250,
 		Speed = 270,
 		RunSpeed = 230,
@@ -30,43 +32,52 @@ SurvivorClass = {
 		Gravity = 0.8,
 		PlayerModel = "models/player/combine_super_soldier.mdl"
 	}
+local SurvivorClass = ZP.SurvivorClass
 
 ---------------------------------Sounds---------------------------------
-FallDamageSounds = {"zombieplague/zombie_fall1.mp3"} -- For Zombies
-BurnDamageSounds = {"zombieplague/zombie_burn3.mp3",
+ZP.FallDamageSounds = {"zombieplague/zombie_fall1.mp3"} -- For Zombies
+local FallDamageSounds = ZP.FallDamageSounds
+ZP.BurnDamageSounds = {"zombieplague/zombie_burn3.mp3",
 	"zombieplague/zombie_burn4.mp3",
 	"zombieplague/zombie_burn5.mp3",
 	"zombieplague/zombie_burn6.mp3",
 	"zombieplague/zombie_burn7.mp3"} -- For Zombies
+local BurnDamageSounds = ZP.BurnDamageSounds
 
-GenericDamageSounds = {"npc/zombie/zombie_pain1.wav",
+ZP.GenericDamageSounds = {"npc/zombie/zombie_pain1.wav",
 	"npc/zombie/zombie_pain2.wav",
 	"npc/zombie/zombie_pain3.wav",
 	"npc/zombie/zombie_pain5.wav",
 	"npc/zombie/zombie_pain6.wav"} -- For Zombies
+local GenericDamageSounds = ZP.GenericDamageSounds
 
-NemesisDamageSounds = {"zombieplague/nemesis_pain1.mp3",
+ZP.NemesisDamageSounds = {"zombieplague/nemesis_pain1.mp3",
 	"zombieplague/nemesis_pain2.mp3",
 	"zombieplague/nemesis_pain3.mp3"}
+local NemesisDamageSounds = ZP.NemesisDamageSounds
 
-InfectionSounds = {"zombieplague/zombie_infec1.mp3",
+ZP.InfectionSounds = {"zombieplague/zombie_infec1.mp3",
 	"zombieplague/zombie_infec2.mp3",
 	"zombieplague/zombie_infec3.mp3"}
+local InfectionSounds = ZP.InfectionSounds
 
-CureSounds = {"items/smallmedkit1.wav"}
+ZP.CureSounds = {"items/smallmedkit1.wav"}
+local CureSounds = ZP.CureSounds
 
-HumanWinSounds = {
+ZP.HumanWinSounds = {
 	"zombieplague/win_humans1.mp3",
 	"zombieplague/win_humans2.mp3"
 }
+local HumanWinSounds = ZP.HumanWinSounds
 
-ZombieWinSounds = {
+ZP.ZombieWinSounds = {
 	"zombieplague/win_zombies1.mp3",
 	"zombieplague/win_zombies2.mp3",
 	"zombieplague/win_zombies3.mp3"
 }
+local ZombieWinSounds = ZP.ZombieWinSounds
 
-DrawSounds = {
+ZP.DrawSounds = {
 	"ambient/atmosphere/cave_hit1.wav",
 	"ambient/atmosphere/cave_hit2.wav",
 	"ambient/atmosphere/cave_hit3.wav",
@@ -74,50 +85,59 @@ DrawSounds = {
 	"ambient/atmosphere/cave_hit5.wav",
 	"ambient/atmosphere/cave_hit6.wav"
 }
+local DrawSounds = ZP.DrawSounds
 
-ZombieDeathSounds = {
+ZP.ZombieDeathSounds = {
 	"npc/zombie/zombie_die1.wav",
 	"npc/zombie/zombie_die2.wav",
 	"npc/zombie/zombie_die3.wav",
 	"npc/zombie/zombie_pain4.wav"
 }
+local ZombieDeathSounds = ZP.ZombieDeathSounds
 
-ZombieIdle = {
+ZP.ZombieIdle = {
 	"zombieplague/zombie_brains1.mp3",
 	"zombieplague/zombie_brains2.mp3"
 }
+local ZombieIdle = ZP.ZombieIdle
 
-ZombieMadnessSounds = {
+ZP.ZombieMadnessSounds = {
 	"zombieplague/zombie_madness1.mp3"
 }
+local ZombieMadnessSounds = ZP.ZombieMadnessSounds
 
-HumanTaunts = {}
+ZP.HumanTaunts = {}
+local HumanTaunts = ZP.HumanTaunts
 
-HumanDrownSounds = {
+ZP.HumanDrownSounds = {
 	"player/pl_drown1.wav",
 	"player/pl_drown2.wav",
 	"player/pl_drown3.wav"
 }
+local HumanDrownSounds = ZP.HumanDrownSounds
 
-ZombieDrownSounds = {
+ZP.ZombieDrownSounds = {
 	"player/pl_drown1.wav",
 	"player/pl_drown2.wav",
 	"player/pl_drown3.wav"
 }
+local ZombieDrownSounds = ZP.ZombieDrownSounds
 
-HumanSuffocateSound = {
+ZP.HumanSuffocateSound = {
 	"player/pl_pain5.wav",
 	"player/pl_pain6.wav",
 	"player/pl_pain7.wav"
 }
+local HumanSuffocateSound = ZP.HumanSuffocateSound
 
-ZombieSuffocateSound = {
+ZP.ZombieSuffocateSound = {
 	"player/pl_pain5.wav",
 	"player/pl_pain6.wav",
 	"player/pl_pain7.wav"
 }
+local ZombieSuffocateSound = ZP.ZombieSuffocateSound
 
-CountDownSound = {
+ZP.CountDownSound = {
 	"zombieplague/1_one.wav",
 	"zombieplague/2_two.wav",
 	"zombieplague/3_three.wav",
@@ -129,75 +149,99 @@ CountDownSound = {
 	"zombieplague/9_nine.wav",
 	"zombieplague/10_ten.wav",
 }
+local CountDownSound = ZP.CountDownSound
 
-UnfreezeSounds = {
+ZP.UnfreezeSounds = {
 	"radio/moveout.wav",
 	"radio/locknload.wav",
 	"radio/go.wav",
 	"radio/com_go.wav"
 }
+local UnfreezeSounds = ZP.UnfreezeSounds
 
-NIGHTVISION_ON_SOUND = "zombieplague/nightvision.mp3"
-NIGHTVISION_OFF_SOUND = "zombieplague/nightvision.mp3"
+ZP.NIGHTVISION_ON_SOUND = "zombieplague/nightvision.mp3"
+local NIGHTVISION_ON_SOUND = ZP.NIGHTVISION_ON_SOUND
+ZP.NIGHTVISION_OFF_SOUND = "zombieplague/nightvision.mp3"
+local NIGHTVISION_OFF_SOUND = ZP.NIGHTVISION_OFF_SOUND
 
-for k, SoundPath in pairs(ZombieKnifeSound) do
+for k = 1, #ZombieKnifeSound do
+	local SoundPath = ZombieKnifeSound[k]
 	resource.AddFile("sound/" .. SoundPath)
 end
-for k, SoundPath in pairs(ZombieMadnessSounds) do
+for k = 1, #ZombieMadnessSounds do
+	local SoundPath = ZombieMadnessSounds[k]
 	resource.AddFile("sound/" .. SoundPath)
 end
-for k, SoundPath in pairs(FallDamageSounds) do
+for k = 1, #FallDamageSounds do
+	local SoundPath = FallDamageSounds[k]
 	resource.AddFile("sound/" .. SoundPath)
 end
-for k, SoundPath in pairs(BurnDamageSounds) do
+for k = 1, #BurnDamageSounds do
+	local SoundPath = BurnDamageSounds[k]
 	resource.AddFile("sound/" .. SoundPath)
 end
-for k, SoundPath in pairs(GenericDamageSounds) do
+for k = 1, #GenericDamageSounds do
+	local SoundPath = GenericDamageSounds[k]
 	resource.AddFile("sound/" .. SoundPath)
 end
-for k, SoundPath in pairs(InfectionSounds) do
+for k = 1, #InfectionSounds do
+	local SoundPath = InfectionSounds[k]
 	resource.AddFile("sound/" .. SoundPath)
 end
-for k, SoundPath in pairs(CureSounds) do
+for k = 1, #CureSounds do
+	local SoundPath = CureSounds[k]
 	resource.AddFile("sound/" .. SoundPath)
 end
-for k, SoundPath in pairs(HumanWinSounds) do
+for k = 1, #HumanWinSounds do
+	local SoundPath = HumanWinSounds[k]
 	resource.AddFile("sound/" .. SoundPath)
 end
-for k, SoundPath in pairs(ZombieWinSounds) do
+for k = 1, #ZombieWinSounds do
+	local SoundPath = ZombieWinSounds[k]
 	resource.AddFile("sound/" .. SoundPath)
 end
-for k, SoundPath in pairs(DrawSounds) do
+for k = 1, #DrawSounds do
+	local SoundPath = DrawSounds[k]
 	resource.AddFile("sound/" .. SoundPath)
 end
-for k, SoundPath in pairs(ZombieDeathSounds) do
+for k = 1, #ZombieDeathSounds do
+	local SoundPath = ZombieDeathSounds[k]
 	resource.AddFile("sound/" .. SoundPath)
 end
-for k, SoundPath in pairs(HumanTaunts) do
+for k = 1, #HumanTaunts do
+	local SoundPath = HumanTaunts[k]
 	resource.AddFile("sound/" .. SoundPath)
 end
-for k, SoundPath in pairs(NemesisDamageSounds) do
+for k = 1, #NemesisDamageSounds do
+	local SoundPath = NemesisDamageSounds[k]
 	resource.AddFile("sound/" .. SoundPath)
 end
-for k, SoundPath in pairs(ZombieIdle) do
+for k = 1, #ZombieIdle do
+	local SoundPath = ZombieIdle[k]
 	resource.AddFile("sound/" .. SoundPath)
 end
-for k, SoundPath in pairs(HumanDrownSounds) do
+for k = 1, #HumanDrownSounds do
+	local SoundPath = HumanDrownSounds[k]
 	resource.AddFile("sound/" .. SoundPath)
 end
-for k, SoundPath in pairs(ZombieDrownSounds) do
+for k = 1, #ZombieDrownSounds do
+	local SoundPath = ZombieDrownSounds[k]
 	resource.AddFile("sound/" .. SoundPath)
 end
-for k, SoundPath in pairs(HumanSuffocateSound) do
+for k = 1, #HumanSuffocateSound do
+	local SoundPath = HumanSuffocateSound[k]
 	resource.AddFile("sound/" .. SoundPath)
 end
-for k, SoundPath in pairs(ZombieSuffocateSound) do
+for k = 1, #ZombieSuffocateSound do
+	local SoundPath = ZombieSuffocateSound[k]
 	resource.AddFile("sound/" .. SoundPath)
 end
-for k, SoundPath in pairs(CountDownSound) do
+for k = 1, #CountDownSound do
+	local SoundPath = CountDownSound[k]
 	resource.AddFile("sound/" .. SoundPath)
 end
-for k, SoundPath in pairs(UnfreezeSounds) do
+for k = 1, #UnfreezeSounds do
+	local SoundPath = UnfreezeSounds[k]
 	resource.AddFile("sound/" .. SoundPath)
 end
 

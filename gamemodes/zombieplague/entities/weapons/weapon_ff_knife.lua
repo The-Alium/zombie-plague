@@ -236,7 +236,7 @@ function SWEP:Deploy( )
             vm:SetColor(color_white)
             vm:SetMaterial("")
 
-            if (!vm:GetBoneCount()) then return end
+            if (not vm:GetBoneCount()) then return end
             for i=0, vm:GetBoneCount() do
                 vm:ManipulateBoneScale( i, Vector(1, 1, 1) )
                 vm:ManipulateBoneAngles( i, Angle(0, 0, 0) )

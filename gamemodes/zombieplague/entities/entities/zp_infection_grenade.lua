@@ -1,3 +1,9 @@
+local ZP = ZombiePlague
+local EXPLODE_ON_HIT_MODE = ZP.EXPLODE_ON_HIT_MODE
+local RoundManager = ZP.RoundManager
+local InfectionManager = ZP.InfectionManager
+local ParticleEffectManager = ZP.ParticleEffectManager
+
 AddCSLuaFile()
 
 ENT.Type = "anim"
@@ -19,7 +25,9 @@ local function GetSlamOwner(slam)
 	local owner = slam:GetOwner()
 	if IsValid(owner) then return owner end
 
-	for _, var in ipairs({"m_hOwner", "m_hThrower"}) do
+	local OwnerVars = {"m_hOwner", "m_hThrower"}
+	for i = 1, #OwnerVars do
+		local var = OwnerVars[i]
 		local v = slam:GetInternalVariable(var)
 		if IsValid(v) then return v end
 	end
@@ -64,9 +72,11 @@ function ENT:Explode()
 	self:EmitSound("physics/nearmiss/whoosh_huge2.wav",100, 50, 1,CHAN_AUTO, SND_NOFLAGS, 12)
 	ParticleEffectManager:EmitExplosion(50, Color(0, 130, 0), pos)
 
-	for Key, AliveHuman in pairs(RoundManager:GetAliveHumans()) do
-		if self:Visible(AliveHuman) && pos:DistToSqr(AliveHuman:GetPos()) <= EXPLODE_RADIUS_SQR and !AliveHuman:IsSurvivor() then
-			if !RoundManager:LastHuman() && !RoundManager:IsSpecialRound() then
+	local AliveHumans = RoundManager:GetAliveHumans()
+	for Key = 1, #AliveHumans do
+		local AliveHuman = AliveHumans[Key]
+		if self:Visible(AliveHuman) and pos:DistToSqr(AliveHuman:GetPos()) <= EXPLODE_RADIUS_SQR and not AliveHuman:IsSurvivor() then
+			if not RoundManager:LastHuman() and not RoundManager:IsSpecialRound() then
 				InfectionManager:Infect(AliveHuman, Ply)
 			else
 				AliveHuman:TakeDamage(10000, Ply, self)
@@ -74,7 +84,9 @@ function ENT:Explode()
 		end
 	end
 
-	for _, ent in ipairs(ents.FindInSphere(pos, EXPLODE_RADIUS)) do
+	local NearbyEnts = ents.FindInSphere(pos, EXPLODE_RADIUS)
+	for i = 1, #NearbyEnts do
+		local ent = NearbyEnts[i]
 		if SLAM_CLASSES[ent:GetClass()] then
 			DetonateSlam(ent, Ply)
 		end
@@ -84,7 +96,7 @@ function ENT:Explode()
 end
 
 function ENT:OnHit()
-	if !self.Armed then
+	if not self.Armed then
 		self:EmitSound("weapons/bugbait/bugbait_impact3.wav")
 	end
 end

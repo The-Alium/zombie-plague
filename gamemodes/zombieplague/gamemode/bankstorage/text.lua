@@ -1,6 +1,9 @@
+local ZP = ZombiePlague
+local Bank = ZP.Bank
+
 local BankStorageSource = {}
 function BankStorageSource:Init()
-    if !file.Exists("zombie_plague", "DATA") then
+    if not file.Exists("zombie_plague", "DATA") then
         file.CreateDir("zombie_plague")
     end
 end

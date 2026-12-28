@@ -1,4 +1,6 @@
-Dictionary = Dictionary or {}
+
+local ZP = ZombiePlague
+local Dictionary = ZP.Dictionary
 
 function Dictionary:GetPhrase(PhraseID, ...)
 	local Phrase = language.GetPhrase(PhraseID)

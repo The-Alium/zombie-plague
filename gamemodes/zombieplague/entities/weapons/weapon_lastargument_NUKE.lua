@@ -128,7 +128,9 @@ function SWEP:PrimaryAttack()
             sound.Play("weapon_AWP.Single", pos, 145, 1)
             sound.Play("ambient/explosions/exp1.wav", pos, 145, 80)
 
-            for _, ent in ipairs(ents.FindInSphere(pos, self.BlastRadius)) do
+            local NearbyEnts = ents.FindInSphere(pos, self.BlastRadius)
+            for i = 1, #NearbyEnts do
+            	local ent = NearbyEnts[i]
                 if not IsValid(ent) then continue end
 
                 local dist     = pos:Distance(ent:GetPos())

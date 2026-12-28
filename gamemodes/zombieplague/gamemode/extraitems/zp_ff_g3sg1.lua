@@ -1,3 +1,8 @@
+local ZP = ZombiePlague
+local ExtraItem = ZP.ExtraItem
+local WEAPON_PRIMARY = ZP.WEAPON_PRIMARY
+local WeaponManager = ZP.WeaponManager
+
 ExtraItem.ID = "D3/AU-1"
 ExtraItem.Name = "ExtraItemG3SG1Name"
 ExtraItem.Price = 4
@@ -10,7 +15,7 @@ function ExtraItem:OnBuy(ply)
 	end
 
     local Weap = ply:GetWeapon("weapon_ff_g3sg1")
-    if !IsValid(Weap) then
+    if not IsValid(Weap) then
         local WeaponTable = WeaponManager:FindWeaponByWeaponId("weapon_ff_g3sg1", WEAPON_PRIMARY)
         if WeaponTable then
             ply:GiveWeapon(WeaponTable)

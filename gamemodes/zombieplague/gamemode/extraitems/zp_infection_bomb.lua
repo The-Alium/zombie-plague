@@ -1,3 +1,9 @@
+local ZP = ZombiePlague
+local ExtraItem = ZP.ExtraItem
+local ITEM_ZOMBIE = ZP.ITEM_ZOMBIE
+local INFECTION_BOMB = ZP.INFECTION_BOMB
+local RoundManager = ZP.RoundManager
+
 ExtraItem.ID = "ZPInfectionBomb"
 ExtraItem.Name = "ExtraItemInfectionBombName"
 ExtraItem.Price = 12
@@ -12,5 +18,5 @@ function ExtraItem:OnBuy(ply)
 	end
 end
 function ExtraItem:CanBuy(ply)
-	return RoundManager:IsPlayingRound() && !RoundManager:IsSpecialRound() && ply:Alive()
+	return RoundManager:IsPlayingRound() and not RoundManager:IsSpecialRound() and ply:Alive()
 end

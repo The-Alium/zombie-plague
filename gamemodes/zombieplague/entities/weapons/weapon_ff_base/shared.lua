@@ -1,11 +1,19 @@
+local ZP = ZombiePlague
+local WeaponManager = ZP.WeaponManager
+
 local Lerp = Lerp
 local IsValid = IsValid
 local LocalPlayer = LocalPlayer
+local CurTime = CurTime
+local FrameTime = FrameTime
+local IsFirstTimePredicted = IsFirstTimePredicted
 local util = util
 local net = net
 local hook = hook
 local sound = sound
 local math = math
+local math_Clamp = math.Clamp
+local math_ceil = math.ceil
 local cv_debugHitgroup = CreateConVar( "sv_ff_debug_hitgroup", 0, bit.bor( FCVAR_REPLICATED, FCVAR_NOTIFY ), "", 0, 1 )
 local cv_defaultDamageForce = CreateConVar( "sv_ff_default_damage_force", 0, bit.bor( FCVAR_REPLICATED, FCVAR_NOTIFY ), "", 0, 1 )
 local cv_lagcomp = CreateConVar( "sv_frontfire_clientside_lagcomp", 1, bit.bor( FCVAR_REPLICATED, FCVAR_NOTIFY, FCVAR_ARCHIVE ), "", 0, 1 )
@@ -94,10 +102,7 @@ if CLIENT then
     cv_flipviewmodel = CreateClientConVar( "cl_ff_flip", 0, true, false, "Flip viewmodel", 0, 1 )
 
     cvars.AddChangeCallback( "cl_ff_flip", function( convar_name, value_old, value_new )
-        local list = ents.GetAll( )
-
-        for i = 1, #list do
-            local v = list[ i ]
+        for _, v in ents.Iterator() do
 
             if IsValid( v ) and v:IsWeapon( ) and v.IsFrontfireWep then
                 local bFlip = false
@@ -433,7 +438,7 @@ else
         if IsValid( self ) then
             self.FFForcePVS = true
 
-            table.insert( FFForcePVSWeapons, self )
+            FFForcePVSWeapons[#FFForcePVSWeapons + 1] = self
 
             FFForcePVSWeaponsCount = #FFForcePVSWeapons
         end
@@ -477,7 +482,7 @@ function FFGenerageRandomShotgunPattern( basenumber, count, min, max )
 
         math.randomseed( seed )
 
-        table.insert( t, Angle( math.Rand( min, max ), math.Rand( min, max ), math.Rand( min, max )))
+        t[#t + 1] = Angle( math.Rand( min, max ), math.Rand( min, max ), math.Rand( min, max ))
     end
     math.randomseed( os.time( ))
     return t
@@ -537,14 +542,14 @@ function SWEP:Initialize( )
 
                 snds[ i2 ] = "FF"..snd
 
-                FFCopySound( snd )
+                ZP.FFCopySound( snd )
             end
 
             self.SoundTable = self.SoundTable or { }
-            table.insert( self.SoundTable, {
+            self.SoundTable[#self.SoundTable + 1] = {
                 time = v.time,
                 song = snds
-            })
+            }
 
         end
     end
@@ -641,7 +646,7 @@ function SWEP:Deploy( )
             vm:SetColor(color_white)
             vm:SetMaterial("")
 
-            if (!vm:GetBoneCount()) then return end
+            if (not vm:GetBoneCount()) then return end
             for i=0, vm:GetBoneCount() do
                 vm:ManipulateBoneScale( i, Vector(1, 1, 1) )
                 vm:ManipulateBoneAngles( i, Angle(0, 0, 0) )
@@ -708,7 +713,7 @@ function SWEP:Holster( )
             vm:SetColor(color_white)
             vm:SetMaterial("")
 
-            if (!vm:GetBoneCount()) then return end
+            if (not vm:GetBoneCount()) then return end
             for i=0, vm:GetBoneCount() do
                 vm:ManipulateBoneScale( i, Vector(1, 1, 1) )
                 vm:ManipulateBoneAngles( i, Angle(0, 0, 0) )
@@ -1060,10 +1065,10 @@ function SWEP:Think( )
 
     if self:GetShotsFiredTime( ) ~= -1 then
         local time_lerp = self:GetShotsFiredOld( ) / 200
-        time_lerp = math.Clamp( time_lerp, 0.01, 0.05 )
+        time_lerp = math_Clamp( time_lerp, 0.01, 0.05 )
 
         local lerp = Lerp(( ct - self:GetShotsFiredTime( )) / time_lerp, self:GetShotsFiredOld( ), 0 )
-        self:SetShotsFired( math.ceil( lerp ))
+        self:SetShotsFired( math_ceil( lerp ))
 
         self:SetViewPunchTimeBack( -1 )
 
@@ -1131,7 +1136,9 @@ function SWEP:Think( )
         local viewang = ply:GetViewPunchAngles( ) + ( ang * self.ViewPunchAnglesScale )
         ply:SetViewPunchAngles( viewang )
 
-        for _, v in ipairs( ply:GetPlayerSpectatorsInEyes( )) do
+        local Spectators = ply:GetPlayerSpectatorsInEyes( )
+        for i = 1, #Spectators do
+        	local v = Spectators[i]
             v:SetViewPunchAngles( viewang )
         end
 
@@ -1209,8 +1216,10 @@ function SWEP:Think( )
     self:Think2( )
     if SERVER then
         if self.SoundTablePlay and #self.SoundTablePlay > 0 and SERVER then
-            for k, v in ipairs( self.SoundTablePlay or { }) do
-                if ct >= v.time then
+            local PlayList = self.SoundTablePlay or { }
+            for k = #PlayList, 1, -1 do
+            	local v = PlayList[k]
+                if v and ct >= v.time then
                     local song = table.Random( v.song )
                     ply:EmitSound( song )
 
@@ -1553,11 +1562,13 @@ Realod custom sound
 function SWEP:PlaySoundTable( )
     if SERVER then
         self.SoundTablePlay = { }
-        for k, v in ipairs( self.SoundTable or { }) do
-            table.insert( self.SoundTablePlay, {
+        local Sounds = self.SoundTable or { }
+        for k = 1, #Sounds do
+        	local v = Sounds[k]
+            self.SoundTablePlay[#self.SoundTablePlay + 1] = {
                 song = v.song,
                 time = CurTime( ) + v.time,
-            })
+            }
         end
     end
 end
@@ -1954,7 +1965,8 @@ function SWEP:ShotWeapon( dir, spread, punch, ang )
     if self.IsShotgunPattern and self:GetShotgunPattern( ) then
         local pattern = self:GetShotgunPattern( )
 
-        for k, v in ipairs( pattern ) do
+        for k = 1, #pattern do
+        	local v = pattern[k]
             local p_x = ( v.x * self.Primary.ScaleShotgunPatternX )
             local p_y = ( v.y * self.Primary.ScaleShotgunPatternY )
             x, y = ( punch.y * self.Primary.PunchScale ), -( punch.x * self.Primary.PunchScale )
@@ -1972,7 +1984,9 @@ function SWEP:ShotWeapon( dir, spread, punch, ang )
     local viewang = ply:GetViewPunchAngles( ) + ( ang * self.ViewPunchAnglesScale )
     ply:SetViewPunchAngles( viewang )
 
-    for _, v in ipairs( ply:GetPlayerSpectatorsInEyes( )) do
+    local Spectators = ply:GetPlayerSpectatorsInEyes( )
+    for i = 1, #Spectators do
+    	local v = Spectators[i]
         v:SetViewPunchAngles( viewang )
     end
 end
@@ -2409,10 +2423,10 @@ else
         local ent = net.ReadEntity( )
         local pos = net.ReadVector( )
 
-        table.insert( tbl, {
+        tbl[#tbl + 1] = {
             pos = pos,
             time = CurTime( ) + 5,
-        })
+        }
 
         hook.Run( "ReceiveWeaponShot", ply2, ent, pos )
     end )
@@ -2430,7 +2444,8 @@ else
     hook.Add( "PostDrawTranslucentRenderables", "test", function( )
 
         if LocalPlayer( ):IsSuperAdmin( ) and GetConVar( "developer" ):GetInt( ) >= 2 then
-            for k, v in ipairs( tbl ) do
+            for k = 1, #tbl do
+            	local v = tbl[k]
                 if CurTime( ) > v.time then
                     table.remove( tbl, k )
                     break
@@ -2444,7 +2459,8 @@ else
         end
 
         if client_bullets and GetConVar( "developer" ):GetInt( ) >= 2 then
-            for _, v in ipairs( client_bullets ) do
+            for i = 1, #client_bullets do
+            	local v = client_bullets[i]
                 if CurTime( ) >= v[ 3 ] then
                     table.RemoveByValue( client_bullets, v )
                     break
@@ -2456,7 +2472,9 @@ else
     end )
 
     hook.Add( "InitPostEntity", "FFWeaponsIcons", function( )
-        for k, v in ipairs( weapons.GetList( )) do
+        local WeaponList = weapons.GetList( )
+        for k = 1, #WeaponList do
+        	local v = WeaponList[k]
             if v.Base == "weapon_ff_base" then
                 if v.KillIconAddFont then
                     killicon.AddFont( v.ClassName, unpack( v.KillIconAddFont ))
@@ -2570,7 +2588,7 @@ end )
 concommand.Add( "ff_get_seq", function( )
     local msg = ""
 
-    for k, v in pairs( LocalPlayer( ):GetSequenceList( )) do
+    for k, v in pairs(LocalPlayer():GetSequenceList()) do
         msg = msg .. "[" ..k.."] = "..v .. "\n"
     end
 

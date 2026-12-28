@@ -1,3 +1,7 @@
+local ZP = ZombiePlague
+local Weapon = ZP.Weapon
+local WEAPON_MELEE = ZP.WEAPON_MELEE
+
 Weapon.PrettyName = "Stun Stick"
 Weapon.WeaponID = "weapon_stunstick"
 Weapon.DamageMultiplier = 6.4

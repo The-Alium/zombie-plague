@@ -1,8 +1,9 @@
+local ZP = ZombiePlague
+local EXPLODE_ON_HIT_MODE = ZP.EXPLODE_ON_HIT_MODE
+local ARM_ON_HIT_MODE = ZP.ARM_ON_HIT_MODE
+
 AddCSLuaFile()
 
-EXPLODE_ON_HIT_MODE = 0
-ARM_ON_HIT_MODE = 1
-TIME_MODE = 2
 
 ENT.Type = "anim"
 ENT.Base = "base_anim"
@@ -53,7 +54,7 @@ function ENT:Arm()
 
     local TimerID = "ZPGrenade" .. self:EntIndex()
 
-    if !self.Timer then
+    if not self.Timer then
         local explodeDelay = self:GetExplosionDelay()
         if not explodeDelay or explodeDelay <= 0 then
             explodeDelay = 3
@@ -67,7 +68,7 @@ function ENT:Arm()
 
         local delay = math.max(0.2, math.min(1.0, explodeDelay / 4))
         timer.Create(TimerID .. "_beep", delay, 0, function()
-            if !IsValid(self) then
+            if not IsValid(self) then
                 timer.Remove(TimerID .. "_beep")
                 return
             end

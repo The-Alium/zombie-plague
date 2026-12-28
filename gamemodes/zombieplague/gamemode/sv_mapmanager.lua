@@ -1,28 +1,41 @@
-MapManager = {Configs = {}}
+local ZP = ZombiePlague
+local MapManager = ZP.MapManager
+
+do
+	local init = {Configs = {}}
+	local _zp_dst = ZombiePlague.MapManager
+	for _zp_k, _zp_v in pairs(init) do
+		_zp_dst[_zp_k] = _zp_v
+	end
+end
 
 function MapManager:SearchConfigs()
 	local Files = file.Find("zombieplague/gamemode/mapconfigs/*.lua", "LUA")
 	if Files then
-		for k, File in pairs(Files) do
-			MapConfig = {}
+		for k = 1, #Files do
+			local File = Files[k]
+			ZP.MapConfig = {}
+			local MapConfig = ZP.MapConfig
 			include("zombieplague/gamemode/mapconfigs/" .. File)
-			if (MapConfig.Prefix || MapConfig.MapName) && MapConfig.Start then
+			if (MapConfig.Prefix or MapConfig.MapName) and MapConfig.Start then
 				MapManager:AddMapConfig(MapConfig)
 			end
 		end
 	end
 end
 function MapManager:AddMapConfig(MapConfig)
-	table.insert(MapManager.Configs, MapConfig)
+	MapManager.Configs[#MapManager.Configs + 1] = MapConfig
 end
 function MapManager:GetMapConfig(MapName)
-	for k, MapConfig in pairs(MapManager.Configs) do
+	for k = 1, #MapManager.Configs do
+		local MapConfig = MapManager.Configs[k]
 		if MapConfig.MapName == MapName then
 			return MapConfig
 		end
 	end
-	for k, MapConfig in pairs(MapManager.Configs) do
-		if MapConfig.Prefix && string.StartWith(MapName, MapConfig.Prefix) then
+	for k = 1, #MapManager.Configs do
+		local MapConfig = MapManager.Configs[k]
+		if MapConfig.Prefix and string.StartWith(MapName, MapConfig.Prefix) then
 			return MapConfig
 		end
 	end

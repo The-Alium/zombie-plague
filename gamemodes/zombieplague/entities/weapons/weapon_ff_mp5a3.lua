@@ -1,3 +1,5 @@
+local ZP = ZombiePlague
+
 AddCSLuaFile()
 SWEP.Base 				= "weapon_ff_base"
 SWEP.PrintName			= "HK MP5A3"
@@ -14,9 +16,9 @@ SWEP.ViewModelOffsetPos = Vector(1.5, 2.5, 0)
 SWEP.Category 			= "[FF] Counter-Strike: Source Weapons"
 SWEP.KillfeedIcon 				= "weapons/icons/mp5a3.png"
 
-FFCopySound("Weapon_MP5Navy.Clipout")
-FFCopySound("Weapon_MP5Navy.Clipin")
-FFCopySound("Weapon_MP5Navy.Slideback")
+ZP.FFCopySound("Weapon_MP5Navy.Clipout")
+ZP.FFCopySound("Weapon_MP5Navy.Clipin")
+ZP.FFCopySound("Weapon_MP5Navy.Slideback")
 
 SWEP.SoundTableAuto = {
 	{

@@ -1,3 +1,8 @@
+local ZP = ZombiePlague
+local ExtraItem = ZP.ExtraItem
+local ANTIDOTE_GRENADE = ZP.ANTIDOTE_GRENADE
+local RoundManager = ZP.RoundManager
+
 ExtraItem.ID = "ZPAntidoteGrenade"
 ExtraItem.Name = "ExtraItemAntidoteGrenade"
 ExtraItem.Price = 20
@@ -16,5 +21,5 @@ end
 function ExtraItem:CanBuy(ply)
 	local AntidoteGrenade = ply:GetWeapon(ANTIDOTE_GRENADE)
 
-	return RoundManager:IsPlayingRound() && !RoundManager:IsSpecialRound() && !RoundManager:LastZombie() && ply:Alive() && (!IsValid(AntidoteGrenade) || (IsValid(AntidoteGrenade) && AntidoteGrenade:Clip1() < 1))
+	return RoundManager:IsPlayingRound() and not RoundManager:IsSpecialRound() and not RoundManager:LastZombie() and ply:Alive() and (not IsValid(AntidoteGrenade) or (IsValid(AntidoteGrenade) and AntidoteGrenade:Clip1() < 1))
 end

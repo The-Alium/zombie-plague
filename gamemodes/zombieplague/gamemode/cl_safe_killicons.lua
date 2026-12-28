@@ -1,4 +1,6 @@
-safe_killicon = safe_killicon or {}
+
+local ZP = ZombiePlague
+local safe_killicon = ZP.safe_killicon
 
 surface.CreateFont( "SafeKillIconFallback", {
 	font = "csd",
@@ -11,10 +13,10 @@ local DEFAULT_FALLBACK_COLOR = Color( 255, 80, 0, 255 )
 
 local function IsMaterialBroken( mat )
 
-	if ( !mat or mat:IsError() ) then return true end
+	if ( not mat or mat:IsError() ) then return true end
 
 	local baseTexture = mat:GetTexture( "$basetexture" )
-	if ( !baseTexture or baseTexture:IsError() ) then return true end
+	if ( not baseTexture or baseTexture:IsError() ) then return true end
 
 	return false
 

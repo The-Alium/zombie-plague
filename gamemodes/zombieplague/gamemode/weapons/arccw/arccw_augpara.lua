@@ -1,3 +1,7 @@
+local ZP = ZombiePlague
+local Weapon = ZP.Weapon
+local WEAPON_PRIMARY = ZP.WEAPON_PRIMARY
+
 Weapon.PrettyName = "Para-9"
 Weapon.WeaponID = "arccw_augpara"
 Weapon.DamageMultiplier = 0.9

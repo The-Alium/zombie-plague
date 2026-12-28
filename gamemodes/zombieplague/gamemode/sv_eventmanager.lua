@@ -1,6 +1,38 @@
+local ZP = ZombiePlague
+local TEAM_HUMANS = ZP.TEAM_HUMANS
+local TEAM_ZOMBIES = ZP.TEAM_ZOMBIES
+local HUMANWIN_TIMEOUT = ZP.HUMANWIN_TIMEOUT
+local ROUND_WAITING_PLAYERS = ZP.ROUND_WAITING_PLAYERS
+local ROUND_STARTING_NEW_ROUND = ZP.ROUND_STARTING_NEW_ROUND
+local ROUND_PLAYING = ZP.ROUND_PLAYING
+local ROUND_CHOOSING_ZOMBIES = ZP.ROUND_CHOOSING_ZOMBIES
+local AdminHumanPlayerModel = ZP.AdminHumanPlayerModel
+local AdminZombiePlayerModel = ZP.AdminZombiePlayerModel
+local FallDamageSounds = ZP.FallDamageSounds
+local BurnDamageSounds = ZP.BurnDamageSounds
+local GenericDamageSounds = ZP.GenericDamageSounds
+local NemesisDamageSounds = ZP.NemesisDamageSounds
+local ZombieDeathSounds = ZP.ZombieDeathSounds
+local ZombieIdle = ZP.ZombieIdle
+local HumanDrownSounds = ZP.HumanDrownSounds
+local ZombieDrownSounds = ZP.ZombieDrownSounds
+local HumanSuffocateSound = ZP.HumanSuffocateSound
+local ZombieSuffocateSound = ZP.ZombieSuffocateSound
+local RoundManager = ZP.RoundManager
+local PlayerManager = ZP.PlayerManager
+local WeaponManager = ZP.WeaponManager
+local Commands = ZP.Commands
+local ConvarManager = ZP.ConvarManager
+local InfectionManager = ZP.InfectionManager
+local CurTime = CurTime
+local IsValid = IsValid
+local cvars_Bool = cvars.Bool
+local cvars_Number = cvars.Number
+local math_random = math.random
+
 ConvarManager:CreateConVar("zp_friendly_fire", 0, 8, "cvar used to enable friendly fire")
 ConvarManager:CreateConVar("zp_infection_bomb_radius", 40000, 8, "cvar used to calculate infection bomb radius")
-ConvarManager:CreateConVar("zp_falldamage", 1, 8, "cvar used to set fall damage for players (1 - None, 2 - Only zombies, 3 - Only Humans, 4 - Everyone)")
+ConvarManager:CreateConVar("zp_falldamage", 0, 8, "cvar used to set fall damage for players (0 - None, 1 - Only zombies, 2 - Only Humans, 3 - Everyone)")
 ConvarManager:CreateConVar("zp_nemesis_damage", 10, 8, "cvar used to set how stronger nemesis will be.")
 ConvarManager:CreateConVar("zp_survivor_damage", 2.0, 8, "cvar used to set how stronger survivor will be.")
 ConvarManager:CreateConVar("zp_battery_flashlight_should_drain", 0, "cvar used to set if flashlight should drain battery")
@@ -26,14 +58,7 @@ ConvarManager:CreateConVar("zp_zombie_should_run", 1, 8, "cvar used to enable zo
 
 ConvarManager:CreateConVar("zp_max_ammopacks", 100, 8, "cvar used to set the maximum amount of ammo packs a player can have")
 
-FALL_DMG_NONE = 0
-FALL_DMG_ZOMBIES = 1
-FALL_DMG_HUMANS = 2
-FALL_DMG_ALL = 3
 
-WMODE_NONE = 0
-WMODE_INFINITE_CLIP = 1
-WMODE_INFINITE = 2
 
 local MoveKeys = {IN_ATTACK,
 	IN_ATTACK2,
@@ -54,14 +79,14 @@ local MoveKeys = {IN_ATTACK,
 
 hook.Add("ZPDamageAttackerIsPlayer", "HandlePlayerDamage", function(Attacker, Target, DmgInfo)
 	local Multiplier = WeaponManager:GetWeaponMultiplier(DmgInfo:GetInflictor():GetClass())
-	if !Multiplier && Attacker:Alive() && IsValid(Attacker:GetActiveWeapon()) then
+	if not Multiplier and Attacker:Alive() and IsValid(Attacker:GetActiveWeapon()) then
 		Multiplier = WeaponManager:GetWeaponMultiplier(Attacker:GetActiveWeapon():GetClass())
 	end
 	DmgInfo:ScaleDamage(Multiplier and Multiplier or 1)
 	DmgInfo:ScaleDamage(Attacker:GetDamageAmplifier())
 
 	--this is for stunstick
-	if Attacker:Alive() and IsValid(Attacker:GetActiveWeapon()) and Target:IsPlayer() and !Target:Crouching() then
+	if Attacker:Alive() and IsValid(Attacker:GetActiveWeapon()) and Target:IsPlayer() and not Target:Crouching() then
 		local activeWeapon = Attacker:GetActiveWeapon()
 		local inflictor = DmgInfo:GetInflictor()
 
@@ -91,35 +116,36 @@ hook.Add("ZPDamageAttackerIsPlayer", "HandlePlayerDamage", function(Attacker, Ta
 			hook.Call("ZPHumanInflictedDamageOnPlayer", GAMEMODE, Attacker, Target, DmgInfo)
 		end
 	else
-		DmgInfo:ScaleDamage(cvars.Number("zp_map_prop_damage_multiplier", 1))
+		DmgInfo:ScaleDamage(cvars_Number("zp_map_prop_damage_multiplier", 1))
 	end
 end)
 
 hook.Add("ZPZombieTakeDamage", "HandleZombieDamage", function(Target, DmgInfo)
 	if DmgInfo:IsDamageType(DMG_FALL) then
 		if DmgInfo:GetDamage() > 0 then
-			Target:ZPEmitSound(SafeTableRandom(FallDamageSounds), 1)
+			Target:ZPEmitSound(FallDamageSounds[math_random(#FallDamageSounds)], 1)
 		end
 	elseif DmgInfo:IsDamageType(DMG_BURN) then
-		Target:ZPEmitSound(SafeTableRandom(BurnDamageSounds), 1)
+		Target:ZPEmitSound(BurnDamageSounds[math_random(#BurnDamageSounds)], 1)
 	else
-		Target:ZPEmitSound(SafeTableRandom(Target:IsNemesis() and NemesisDamageSounds or GenericDamageSounds), 1)
+		local DamageSounds = Target:IsNemesis() and NemesisDamageSounds or GenericDamageSounds
+		Target:ZPEmitSound(DamageSounds[math_random(#DamageSounds)], 1)
 	end
 
 end)
 
 hook.Add("ZPZombieInflictedDamageOnPlayer", "HandleZombieCausingDamage", function(Attacker, Target, DmgInfo)
-	if RoundManager:IsRealisticMod() || RoundManager:GetRoundState() == ROUND_PLAYING then
+	if RoundManager:IsRealisticMod() or RoundManager:GetRoundState() == ROUND_PLAYING then
 		local Damage = Target:TakeArmorDamage(DmgInfo:GetDamage())
 		local Inflictor = DmgInfo:GetInflictor()
 		if Inflictor:GetClass() == "npc_grenade_frag" then DmgInfo:SetDamage(0) end
-		if Damage > 0 && (Target:Team() == TEAM_HUMANS || (cvars.Bool("zp_friendly_fire", false) && Target:Team() == TEAM_ZOMBIES)) then
+		if Damage > 0 and (Target:Team() == TEAM_HUMANS or (cvars_Bool("zp_friendly_fire", false) and Target:Team() == TEAM_ZOMBIES)) then
 			DmgInfo:SetDamage(Damage)
 		else
 			DmgInfo:SetDamage(0)
 		end
-		if !RoundManager:IsSpecialRound() && !RoundManager:LastHuman() then
-			if Target:Team() != TEAM_ZOMBIES then
+		if not RoundManager:IsSpecialRound() and not RoundManager:LastHuman() then
+			if Target:Team() ~= TEAM_ZOMBIES then
 				if Inflictor:GetClass() == "npc_grenade_frag" then return end
 				if Damage > 0 then
 					InfectionManager:Infect(Target, Attacker)
@@ -141,14 +167,13 @@ hook.Add("ZPHumanInflictedDamageOnPlayer", "HandleHumanCausingDamage", function(
 end)
 
 hook.Add("PostEntityTakeDamage", "PlayerFlinch", function(ent, dmginfo, wasTaken)
-
+	if not wasTaken then return end
 	if IsValid(ent) and ent:IsPlayer() and ent:Alive() then
 		net.Start("PlayerFlinchNet")
 			net.WriteBool(true)
 			net.WriteEntity(ent)
 		net.Broadcast()
 	end
-
 end)
 
 local phasedPlayers = {}
@@ -221,15 +246,15 @@ function GM:EntityTakeDamage(Target, DmgInfo)
 		end
 	end
 
---[[ 	if Target:IsPlayer() and Attacker:IsPlayer() and Attacker:Team() == Target:Team() and Attacker != Target then
+--[[ 	if Target:IsPlayer() and Attacker:IsPlayer() and Attacker:Team() == Target:Team() and Attacker ~= Target then
 		if Attacker:GetPos():Distance(Target:GetPos()) < 64 then
 			ApplyPhaseEffect(Target)
 		end
 	end ]]
 
 	if Attacker:IsPlayer() then
-		if !RoundManager:IsRealisticMod() then
-			if Target:IsPlayer() && RoundManager:GetRoundState() != ROUND_PLAYING then
+		if not RoundManager:IsRealisticMod() then
+			if Target:IsPlayer() and RoundManager:GetRoundState() ~= ROUND_PLAYING then
 				return true
 			end
 		end
@@ -285,18 +310,18 @@ function GM:GetFallDamage(ply, speed)
 end
 function GM:PlayerShouldTakeDamage(ply, Attacker)
 
-	if cvars.Bool("zp_realistic_mode", false) then
+	if cvars_Bool("zp_realistic_mode", false) then
 		return true
 	end
-	if RoundManager:GetRoundState() != ROUND_PLAYING then
+	if RoundManager:GetRoundState() ~= ROUND_PLAYING then
 		return false
 	end
 	if Attacker:IsPlayer() then
-		if cvars.Bool("zp_friendly_fire", false) then
+		if cvars_Bool("zp_friendly_fire", false) then
 			return true
 		end
 
-		return Attacker:Team() != ply:Team()
+		return Attacker:Team() ~= ply:Team()
 	end
 
 	return true
@@ -313,46 +338,46 @@ function GM:PlayerDeathSound()
 	return true
 end
 function GM:PlayerCanHearPlayersVoice(Listener, Talker)
-	if RoundManager:GetRoundState() != ROUND_PLAYING then
+	if RoundManager:GetRoundState() ~= ROUND_PLAYING then
 		return true
 	end
 	if RoundManager:IsRealisticMod() then
-		return Listener:Team() == Talker:Team() && Listener:Alive() == Talker:Alive()
+		return Listener:Team() == Talker:Team() and Listener:Alive() == Talker:Alive()
 	end
-	if !Listener:Alive() then
+	if not Listener:Alive() then
 		return true
 	end
-	if !cvars.Bool("zp_voice_all", true) then
-		if !cvars.Bool("zp_can_hear_death", true) then
-			return Listener:Alive() == Talker:Alive() && Listener:Team() == Talker:Team()
+	if not cvars_Bool("zp_voice_all", true) then
+		if not cvars_Bool("zp_can_hear_death", true) then
+			return Listener:Alive() == Talker:Alive() and Listener:Team() == Talker:Team()
 		end
 		return Listener:Team() == Talker:Team()
 	end
-	if !cvars.Bool("zp_can_hear_death", true) then
+	if not cvars_Bool("zp_can_hear_death", true) then
 		return Listener:Alive() == Talker:Alive()
 	end
 	return true
 end
 function GM:PlayerCanSeePlayersChat(txt, teamtalk, Listener, Talker)
-	if RoundManager:GetRoundState() != ROUND_PLAYING then
+	if RoundManager:GetRoundState() ~= ROUND_PLAYING then
 		return true
 	end
 	if RoundManager:IsRealisticMod() then
-		return Listener:Team() == Talker:Team() && Listener:Alive() == Talker:Alive()
+		return Listener:Team() == Talker:Team() and Listener:Alive() == Talker:Alive()
 	end
-	if !Listener:Alive() then
+	if not Listener:Alive() then
 		if teamtalk then
 			return Listener:Team() == Talker:Team()
 		end
 		return true
 	end
-	if teamtalk || !cvars.Bool("zp_chat_all", true)  then
-		if !cvars.Bool("zp_can_see_death", true) then
-			return Listener:Team() == Talker:Team() && Listener:Alive() == Talker:Alive()
+	if teamtalk or not cvars_Bool("zp_chat_all", true)  then
+		if not cvars_Bool("zp_can_see_death", true) then
+			return Listener:Team() == Talker:Team() and Listener:Alive() == Talker:Alive()
 		end
 		return Listener:Team() == Talker:Team()
 	end
-	if !cvars.Bool("zp_can_see_death", true) then
+	if not cvars_Bool("zp_can_see_death", true) then
 		return Listener:Alive() == Talker:Alive()
 	end
 	return true
@@ -362,8 +387,9 @@ function GM:PlayerInitialSpawn(ply)
 	if ply:IsBot() then
 		timer.Create("bot", 1, 1, function()
 			local PlayersToPlay = RoundManager:GetPlayersToPlay()
-			for k, Bot in pairs(player.GetBots()) do
-				if !table.HasValue(PlayersToPlay, Bot) then
+			for k, Bot in player.Iterator() do
+				if not Bot:IsBot() then continue end
+				if not table.HasValue(PlayersToPlay, Bot) then
 					RoundManager:AddPlayerToPlay(Bot)
 				end
 			end
@@ -377,12 +403,12 @@ function GM:PlayerInitialSpawn(ply)
 end
 
 function GM:PlayerUse(ply, ent)
-    if !ply:Alive() then return false end
+    if not ply:Alive() then return false end
 	if ply.NextPickUp and ply.NextPickUp > CurTime() then return false end
 
-    if !IsValid(ent) then return false end
+    if not IsValid(ent) then return false end
 
-	if ply:Team() == TEAM_HUMANS and !ply:IsSurvivor() then
+	if ply:Team() == TEAM_HUMANS and not ply:IsSurvivor() then
 		local wep = ent:GetClass()
 		local WepType = WeaponManager:GetTypeOfWeapon(wep)
 		if string.StartWith(wep, "weapon_") then
@@ -407,7 +433,7 @@ function GM:PlayerUse(ply, ent)
 
 			local WeaponFromTable = WeaponManager:FindWeaponByWeaponId(wep, WepType)
 
-			if !istable(WeaponFromTable) or WeaponFromTable == nil then 
+			if not istable(WeaponFromTable) or WeaponFromTable == nil then 
 				ply:Give(wep)
 				ply:SelectWeapon(wep)
 				return 
@@ -471,18 +497,18 @@ function GM:PlayerSpawn(ply)
 end
 
 function GM:PlayerDeathThink(ply)
-	if PlayerCanSpawn(ply) then
+	if ZP.PlayerCanSpawn(ply) then
 		ply:Spawn()
 		return true
 	end
 	if CurTime() - ply.DeathTime > 3 then
-		CalculateSpectator(ply)
+		ZP.CalculateSpectator(ply)
 	end
 	return false
 end
 
 function GM:PlayerAmmoChanged(ply, ammo, old, new)
-    if not cvars.Bool("zp_infiniteammo", 1) then return end
+    if not cvars_Bool("zp_infiniteammo", 1) then return end
     if new >= old then return end
     local wep = ply:GetActiveWeapon()
     if not IsValid(wep) then return end
@@ -491,12 +517,12 @@ function GM:PlayerAmmoChanged(ply, ammo, old, new)
     ply:GiveAmmo(old - new, ammo, true)
 end
 
-function CalculateSpectator(ply)
+function ZP.CalculateSpectator(ply)
 	local PlayersToObserve
 	local SpectateTeamOnly = false
-	local SpectateBots = false
+	local SpectateBots = true
 
-	if ply:Team() != TEAM_SPECTATOR && (RoundManager:IsRealisticMod() || SpectateTeamOnly) then
+	if ply:Team() ~= TEAM_SPECTATOR and (RoundManager:IsRealisticMod() or SpectateTeamOnly) then
 		if ply:IsZombie() then
 			PlayersToObserve = RoundManager:GetAliveZombies()
 		else
@@ -508,7 +534,8 @@ function CalculateSpectator(ply)
 
 	if not SpectateBots then
 		local Filtered = {}
-		for _, v in ipairs(PlayersToObserve) do
+		for i = 1, #PlayersToObserve do
+			local v = PlayersToObserve[i]
 			if IsValid(v) and not v:IsBot() then
 				Filtered[#Filtered + 1] = v
 			end
@@ -518,37 +545,43 @@ function CalculateSpectator(ply)
 
 	if #PlayersToObserve > 0 then
 		local Observed = ply:GetObserverTarget()
-		if ShouldResetSpectate(ply, SpectateTeamOnly) then
+		if ZP.ShouldResetSpectate(ply, SpectateTeamOnly) then
 			ply:MoveSpectateID(0, PlayersToObserve)
 		elseif ply:KeyPressed(IN_JUMP) then
 			ply:Spectate(((ply:GetObserverMode() + 1) % 3) + 4)
-		elseif ply:GetObserverMode() != OBS_MODE_NONE and ply:KeyPressed(IN_ATTACK) then
+		elseif ply:GetObserverMode() ~= OBS_MODE_NONE and ply:KeyPressed(IN_ATTACK) then
 			ply:MoveSpectateID(1, PlayersToObserve)
-		elseif ply:GetObserverMode() != OBS_MODE_NONE and ply:KeyPressed(IN_ATTACK2) then
+		elseif ply:GetObserverMode() ~= OBS_MODE_NONE and ply:KeyPressed(IN_ATTACK2) then
+			ply:MoveSpectateID(-1, PlayersToObserve)
+		elseif ply:GetObserverMode() == OBS_MODE_NONE and ply:KeyPressed(IN_ATTACK) then
+			ply:Spectate(OBS_MODE_ROAMING)
+			ply:MoveSpectateID(1, PlayersToObserve)
+		elseif ply:GetObserverMode() == OBS_MODE_NONE and ply:KeyPressed(IN_ATTACK2) then
+			ply:Spectate(OBS_MODE_ROAMING)
 			ply:MoveSpectateID(-1, PlayersToObserve)
 		end
-	elseif ply:GetObserverMode() != OBS_MODE_ROAMING then
+	elseif ply:GetObserverMode() ~= OBS_MODE_ROAMING then
 		ply:Spectate(OBS_MODE_ROAMING)
 	end
 
 	PlayersToObserve = nil
 end
-function ShouldResetSpectate(ply, SpectateTeamOnly)
-	if ply:GetObserverMode() != OBS_MODE_ROAMING then
+function ZP.ShouldResetSpectate(ply, SpectateTeamOnly)
+	if ply:GetObserverMode() ~= OBS_MODE_ROAMING then
 		local Observed = ply:GetObserverTarget()
-		if !IsValid(Observed) || !Observed:IsPlayer() || !Observed:Alive() then
+		if not IsValid(Observed) or not Observed:IsPlayer() or not Observed:Alive() then
 			return true
 		end
 
-		if ply:Team() != TEAM_SPECTATOR && SpectateTeamOnly then
-			return Observed:Team() != ply:Team()
+		if ply:Team() ~= TEAM_SPECTATOR and SpectateTeamOnly then
+			return Observed:Team() ~= ply:Team()
 		end
 	end
 	return false
 end
-function ToggleNightvision(ply)
+function ZP.ToggleNightvision(ply)
 	if ply:GetBattery() > 0 then
-		ply:SetNightvision(!ply:NightvisionIsOn())
+		ply:SetNightvision(not ply:NightvisionIsOn())
 	end
 end
 
@@ -570,20 +603,24 @@ hook.Add("PlayerDeath", "ZPPlayerDeath", function(ply, wep, killer)
 	ply:SetSecondaryWeaponGiven(false)
 	ply:SetLight(nil)
 	ply:Extinguish()
+	if ply:NightvisionIsOn() then
+		ply:SetNightvision(false)
+	end
+	ZP.DropDeathWeapon(ply)
 
 	if ply:IsZombie() then
-		ply:EmitSound(SafeTableRandom(ZombieDeathSounds))
-		if ply != killer && killer:IsPlayer() then
-			killer:GiveAmmoPacks(cvars.Number("zp_ap_kill_zombie", 5))
-			killer:AddPoints(cvars.Number("zp_point_points_per_zombie_kill", 100))
+		ply:EmitSound(ZombieDeathSounds[math_random(#ZombieDeathSounds)])
+		if ply ~= killer and killer:IsPlayer() then
+			killer:GiveAmmoPacks(cvars_Number("zp_ap_kill_zombie", 5))
+			killer:AddPoints(cvars_Number("zp_point_points_per_zombie_kill", 100))
 
 			ply:Spectate(OBS_MODE_CHASE)
 			ply:SpectateEntity(killer)
 		end
 	else
-		if ply != killer && killer:IsPlayer() then
-			killer:GiveAmmoPacks(cvars.Number("zp_ap_kill_zombie", 5))
-			killer:AddPoints(cvars.Number("zp_point_points_per_human_kill", 30))
+		if ply ~= killer and killer:IsPlayer() then
+			killer:GiveAmmoPacks(cvars_Number("zp_ap_kill_zombie", 5))
+			killer:AddPoints(cvars_Number("zp_point_points_per_human_kill", 30))
 
 			ply:Spectate(OBS_MODE_CHASE)
 			ply:SpectateEntity(killer)
@@ -591,12 +628,12 @@ hook.Add("PlayerDeath", "ZPPlayerDeath", function(ply, wep, killer)
 	end
 
 	if(ply == killer) then
-		ply:RemovePoints(cvars.Number("zp_point_negative_points_per_suicide", 100))
+		ply:RemovePoints(cvars_Number("zp_point_negative_points_per_suicide", 100))
 	end
 
 	if RoundManager:GetRoundState() == ROUND_PLAYING then
 		local curtimer = RoundManager:GetTime()
-		if curtimer > 60 and RoundManager:GetRoundType() != "RoundNemesisName" then
+		if curtimer > 60 and RoundManager:GetRoundType() ~= "RoundNemesisName" then
 			local newtimer = math.max(60, curtimer - 20)
 			RoundManager:SetTimer(newtimer, function() RoundManager:EndRound(HUMANWIN_TIMEOUT) end) -- for Death
 			net.Start("ZPTimerEvent")
@@ -621,7 +658,7 @@ end)
 	end
 end) ]]
 
-function PlayerCanSpawn(ply)
+function ZP.PlayerCanSpawn(ply)
 	if table.HasValue(RoundManager:GetPlayersToPlay(), ply) then
 		if RoundManager:GetRoundState() == ROUND_PLAYING then
 			if RoundManager:IsRespawn() then
@@ -633,7 +670,7 @@ function PlayerCanSpawn(ply)
 				return true
 			end
 		end
-		return RoundManager:GetRoundState() == ROUND_STARTING_NEW_ROUND || RoundManager:GetRoundState() == ROUND_WAITING_PLAYERS || RoundManager:GetRoundState() == ROUND_CHOOSING_ZOMBIES
+		return RoundManager:GetRoundState() == ROUND_STARTING_NEW_ROUND or RoundManager:GetRoundState() == ROUND_WAITING_PLAYERS or RoundManager:GetRoundState() == ROUND_CHOOSING_ZOMBIES
 	end
 	return false
 end
@@ -654,14 +691,14 @@ function GM:PlayerSetModel(ply)
 	local ModelToSet
 	local Clr
 	if ply:IsZombie() then
-		if cvars.Bool("zp_admin_zombie_model", false) then
+		if cvars_Bool("zp_admin_zombie_model", false) then
 			ModelToSet = AdminZombiePlayerModel
 		else
 			ModelToSet = ply:GetZombieClass().PModel
 			clr = Vector(1,1,1)
 		end
 	else
-		if cvars.Bool("zp_admin_human_model", false) then
+		if cvars_Bool("zp_admin_human_model", false) then
 			ModelToSet = AdminHumanPlayerModel
 		else
 			ModelToSet = ply.ChosenPM or ply:GetHumanClass().PModel
@@ -671,7 +708,7 @@ function GM:PlayerSetModel(ply)
 	ply:SetModel(ModelToSet)
 	ply:SetPlayerColor(clr)
 	ply:SetupHands()
-	for _, v in ipairs(player.GetAll()) do
+	for _, v in player.Iterator() do
 		if v:GetObserverTarget() == ply then
 			v:SetupHands(ply)
 		end
@@ -692,23 +729,136 @@ function GM:WeaponEquip(wep, ply)
 end
 
 function GM:CanPlayerSuicide(Ply)
-	return false
+	return IsValid(Ply) and Ply:Alive()
 end
 
-function FlashlightShouldDrain()
-	return cvars.Bool("zp_battery_flashlight_should_drain", false) || RoundManager:IsRealisticMod()
+local DROP_DELAY = 0.5
+local DroppedWeapons = {}
+
+local function WeaponHasWorldModel(weapon)
+	if not IsValid(weapon) then return false end
+	local worldModel = weapon.GetWeaponWorldModel and weapon:GetWeaponWorldModel() or weapon:GetModel()
+	if worldModel == nil or worldModel == "" then
+		worldModel = weapon:GetModel()
+	end
+	return worldModel ~= nil and worldModel ~= ""
 end
-function NightvisionShouldDrain()
-	return cvars.Bool("zp_battery_nightvision_should_drain", false) || RoundManager:IsRealisticMod()
+
+local function CanDropWeaponEntity(weapon)
+	return WeaponHasWorldModel(weapon) and not weapon.NotAllowDrop
 end
-function VoiceShouldDrain()
-	return cvars.Bool("zp_battery_voice_should_drain", false) || RoundManager:IsRealisticMod()
+
+function ZP.DropActiveWeapon(ply)
+	if not IsValid(ply) or not ply:Alive() then return end
+
+	local weapon = ply:GetActiveWeapon()
+	if CanDropWeaponEntity(weapon) then
+		ply:DropWeapon(weapon)
+	end
 end
-function WaterShouldDrain()
-	return (RoundManager:IsRealisticMod() || cvars.Bool("zp_water_should_drain", 0))
+
+local function RememberHeldWeapon(ply, weapon)
+	if IsValid(ply) and IsValid(weapon) then
+		ply.ZPLastWeaponClass = weapon:GetClass()
+	end
 end
-function RunShouldDrain(ply)
-	return ply:GetWalkSpeed() != ply:GetRunSpeed() && (RoundManager:IsRealisticMod() || cvars.Bool("zp_run_should_drain", 0))
+
+hook.Add("PlayerSwitchWeapon", "ZPRememberHeldWeapon", function(ply, oldWeapon, newWeapon)
+	RememberHeldWeapon(ply, newWeapon)
+end)
+
+function ZP.DropDeathWeapon(ply)
+	if not IsValid(ply) then return end
+
+	local dropClass = ply.ZPLastWeaponClass
+	local active = ply:GetActiveWeapon()
+	if IsValid(active) then
+		dropClass = active:GetClass()
+	end
+
+	local toDrop
+	local weapons = ply:GetWeapons()
+	for i = 1, #weapons do
+		local weapon = weapons[i]
+		if IsValid(weapon) and weapon:GetClass() == dropClass and CanDropWeaponEntity(weapon) then
+			toDrop = weapon
+			break
+		end
+	end
+
+	if IsValid(toDrop) then
+		ply:DropWeapon(toDrop)
+	end
+
+	local extras = {}
+	local leftover = ply:GetWeapons()
+	for i = 1, #leftover do
+		local weapon = leftover[i]
+		if IsValid(weapon) then
+			extras[#extras + 1] = weapon
+			weapon:Remove()
+		end
+	end
+
+	timer.Simple(0, function()
+		for i = 1, #extras do
+			local weapon = extras[i]
+			if IsValid(weapon) then
+				weapon:Remove()
+			end
+		end
+	end)
+end
+
+concommand.Add("+drop", function(ply)
+	ZP.DropActiveWeapon(ply)
+end)
+concommand.Add("drop", function(ply)
+	ZP.DropActiveWeapon(ply)
+end)
+
+hook.Add("PlayerDroppedWeapon", "ZPDroppedWeapon", function(ply, weapon)
+	if IsValid(weapon) then
+		DroppedWeapons[weapon] = {
+			owner = ply,
+			readyTime = CurTime() + DROP_DELAY
+		}
+	end
+end)
+
+hook.Add("PlayerCanPickupWeapon", "ZPDroppedWeaponPickup", function(ply, weapon)
+	if not IsValid(ply) or not IsValid(weapon) then return end
+
+	local dropped = DroppedWeapons[weapon]
+	if dropped and dropped.owner == ply and CurTime() < dropped.readyTime then
+		return false
+	end
+end)
+
+hook.Add("WeaponEquip", "ZPDroppedWeaponEquipped", function(weapon)
+	if IsValid(weapon) then
+		DroppedWeapons[weapon] = nil
+	end
+end)
+
+hook.Add("EntityRemoved", "ZPDroppedWeaponRemoved", function(ent)
+	DroppedWeapons[ent] = nil
+end)
+
+function ZP.FlashlightShouldDrain()
+	return cvars_Bool("zp_battery_flashlight_should_drain", false) or RoundManager:IsRealisticMod()
+end
+function ZP.NightvisionShouldDrain()
+	return cvars_Bool("zp_battery_nightvision_should_drain", false) or RoundManager:IsRealisticMod()
+end
+function ZP.VoiceShouldDrain()
+	return cvars_Bool("zp_battery_voice_should_drain", false) or RoundManager:IsRealisticMod()
+end
+function ZP.WaterShouldDrain()
+	return (RoundManager:IsRealisticMod() or cvars_Bool("zp_water_should_drain", 0))
+end
+function ZP.RunShouldDrain(ply)
+	return ply:GetWalkSpeed() ~= ply:GetRunSpeed() and (RoundManager:IsRealisticMod() or cvars_Bool("zp_run_should_drain", 0))
 end
 timer.Create("TickManager", 0.1, 0, function()
 	hook.Call("TickManager")
@@ -720,58 +870,65 @@ timer.Create("SecondTickManager", 1, 0, function()
 	hook.Call("SecondTickManager")
 end)
 net.Receive("RequestSpectator", function(len, ply)
-	if ply:Team() != TEAM_SPECTATOR then
+	if ply:Team() ~= TEAM_SPECTATOR then
 		RoundManager:RemovePlayerToPlay(ply)
 		if RoundManager:GetRoundState() == ROUND_PLAYING then
-			if !ply:Alive() then return end
+			if ply:Alive() then
 				ply:Kill()
-			else
-				ply:KillSilent()
 			end
+		else
+			ply:KillSilent()
+		end
 		ply:Spectate(OBS_MODE_ROAMING)
 	else
 		RoundManager:AddPlayerToPlay(ply)
-		if PlayerCanSpawn(ply) then
+		if ZP.PlayerCanSpawn(ply) then
 			ply:Spawn()
 		end
 	end
 end)
 net.Receive("RequestNightvision", function(len, ply)
-	ToggleNightvision(ply)
+	ZP.ToggleNightvision(ply)
 end)
 Commands:AddCommand("zp", "Open Zombie Plague's menu.", function(ply, args)
 	net.Start("OpenZPMenu")
 	net.Send(ply)
 end)
 hook.Add("SecondTickManager", "ZPHealthRegenerator", function()
-	if cvars.Bool("zp_health_should_regen", true) then
-		for i, ply in ipairs(RoundManager:GetAliveZombies()) do
-			if CurTime() - ply:GetLastDamage() > cvars.Number("zp_health_regen_time_delay", 20) && ply:Health() < ply:GetMaxHealth() then
-				local TotalHealth = ply:Health() + (ply:GetMaxHealth() * cvars.Number("zp_health_regen", 10) / 100)
+	if cvars_Bool("zp_health_should_regen", true) then
+		local AliveZombies = RoundManager:GetAliveZombies()
+		for i = 1, #AliveZombies do
+			local ply = AliveZombies[i]
+			if CurTime() - ply:GetLastDamage() > cvars_Number("zp_health_regen_time_delay", 20) and ply:Health() < ply:GetMaxHealth() then
+				local TotalHealth = ply:Health() + (ply:GetMaxHealth() * cvars_Number("zp_health_regen", 10) / 100)
 				ply:SetHealth((TotalHealth > ply:GetMaxHealth() and ply:GetMaxHealth() or TotalHealth))
 			end
 		end
 	end
 end)
 hook.Add("SecondTickManager", "ZPAFKManager", function()
-	for i, ply in ipairs(RoundManager:GetAliveZombies()) do
-		if CurTime() - ply:GetLastMove() > math.random(15, 30) then
-			ply:ZPEmitSound(SafeTableRandom(ZombieIdle), 2, true)
+	local AliveZombies = RoundManager:GetAliveZombies()
+	for i = 1, #AliveZombies do
+		local ply = AliveZombies[i]
+		if CurTime() - ply:GetLastMove() > math_random(15, 30) then
+			ply:ZPEmitSound(ZombieIdle[math_random(#ZombieIdle)], 2, true)
 			ply:SetLastMove(CurTime())
 		end
 	end
 end)
 hook.Add("HalfSecondTickManager", "ZPBreathManager", function()
 	local TotalDrain
-	for i, ply in ipairs(RoundManager:GetPlayersToPlay()) do
+	local BreathPlayers = RoundManager:GetPlayersToPlay()
+	for i = 1, #BreathPlayers do
+		local ply = BreathPlayers[i]
 		if ply:Alive() then
 			TotalDrain = 0
-			if WaterShouldDrain() && ply:WaterLevel() > 2 then
-				TotalDrain = TotalDrain + cvars.Number("zp_water_drain", 1)
+			if ZP.WaterShouldDrain() and ply:WaterLevel() > 2 then
+				TotalDrain = TotalDrain + cvars_Number("zp_water_drain", 1)
 			end
 			if ply:IsHuman() then
-				if RunShouldDrain(ply) && ply:KeyDown(IN_SPEED) && (ply:KeyDown(IN_FORWARD) || ply:KeyDown(IN_BACK) || ply:KeyDown(IN_MOVELEFT) || ply:KeyDown(IN_MOVERIGHT)) then
-					TotalDrain = TotalDrain + cvars.Number("zp_run_drain", 1)
+				if ZP.RunShouldDrain(ply) and ply:KeyDown(IN_SPEED) and (ply:KeyDown(IN_FORWARD) or ply:KeyDown(IN_BACK) or ply:KeyDown(IN_MOVELEFT) or ply:KeyDown(IN_MOVERIGHT)) then
+					TotalDrain = TotalDrain + cvars_Number("zp_run_drain", 1)
 				end
 			end
 
@@ -782,27 +939,31 @@ hook.Add("HalfSecondTickManager", "ZPBreathManager", function()
 					hook.Call("ZPSuffocate", GAMEMODE, ply)
 				end
 			elseif ply:GetBreath() < ply:GetMaxBreath() then
-				ply:AddBreath(cvars.Number("zp_breath_recover", 1))
+				ply:AddBreath(cvars_Number("zp_breath_recover", 1))
 			end
 		end
 	end
 end)
 hook.Add("ZPSuffocate", "ZPBreathDamage", function(ply)
 	local DmgInfo = DamageInfo()
-	DmgInfo:SetDamage(cvars.Number("zp_breath_damage", 5))
+	DmgInfo:SetDamage(cvars_Number("zp_breath_damage", 5))
 	DmgInfo:SetDamageType(DMG_DROWNRECOVER)
 	ply:TakeDamageInfo(DmgInfo)
 
 	ply:ScreenFade(SCREENFADE.IN, Color(255, 255, 255, 20), 0.3, 0)
 	if ply:WaterLevel() > 2 then
-		ply:ZPEmitSound(SafeTableRandom(ply:IsHuman() and HumanDrownSounds or ZombieDrownSounds), 1.0)
+		local DrownSounds = ply:IsHuman() and HumanDrownSounds or ZombieDrownSounds
+		ply:ZPEmitSound(DrownSounds[math_random(#DrownSounds)], 1.0)
 	else
-		ply:ZPEmitSound(SafeTableRandom(ply:IsHuman() and HumanSuffocateSound or ZombieSuffocateSound), 1.0)
+		local SuffocateSounds = ply:IsHuman() and HumanSuffocateSound or ZombieSuffocateSound
+		ply:ZPEmitSound(SuffocateSounds[math_random(#SuffocateSounds)], 1.0)
 	end
 end)
 hook.Add("TickManager", "GravityManager", function()
-	for i, ply in ipairs(RoundManager:GetPlayersToPlay()) do
-		if ply:GetGravity() != ply:GetAuxGravity() then
+	local GravityPlayers = RoundManager:GetPlayersToPlay()
+	for i = 1, #GravityPlayers do
+		local ply = GravityPlayers[i]
+		if ply:GetGravity() ~= ply:GetAuxGravity() then
 			ply:SetGravity(ply:GetAuxGravity())
 		end
 	end
@@ -812,16 +973,18 @@ hook.Add("ZPCureEvent", "GetCuredEffect", function(ply)
 end)
 hook.Add("TickManager", "DrainManager", function()
 	local TotalDrain
-	for i, ply in ipairs(RoundManager:GetAliveHumans()) do
+	local AliveHumans = RoundManager:GetAliveHumans()
+	for i = 1, #AliveHumans do
+		local ply = AliveHumans[i]
 		TotalDrain = 0
-		if FlashlightShouldDrain() && ply:FlashlightIsOn() then
-			TotalDrain = TotalDrain + cvars.Number("zp_battery_flashlight_drain", 1)
+		if ZP.FlashlightShouldDrain() and ply:FlashlightIsOn() then
+			TotalDrain = TotalDrain + cvars_Number("zp_battery_flashlight_drain", 1)
 		end
-		if NightvisionShouldDrain() && ply:NightvisionIsOn() then
-			TotalDrain = TotalDrain + cvars.Number("zp_battery_nightvision_drain", 2)
+		if ZP.NightvisionShouldDrain() and ply:NightvisionIsOn() then
+			TotalDrain = TotalDrain + cvars_Number("zp_battery_nightvision_drain", 2)
 		end
-		if VoiceShouldDrain() && ply:IsTalking() then
-			TotalDrain = TotalDrain + cvars.Number("zp_battery_voice_drain", 0.5)
+		if ZP.VoiceShouldDrain() and ply:IsTalking() then
+			TotalDrain = TotalDrain + cvars_Number("zp_battery_voice_drain", 0.5)
 		end
 
 		if TotalDrain > 0 then
@@ -829,13 +992,14 @@ hook.Add("TickManager", "DrainManager", function()
 				ply:DrainBattery(TotalDrain)
 			end
 		elseif ply:GetBattery() < ply:GetMaxBatteryCharge() then
-			ply:ChargeBattery(cvars.Number("zp_battery_charge", 0.5))
+			ply:ChargeBattery(cvars_Number("zp_battery_charge", 0.5))
 		end
 	end
 end)
 --[[ hook.Add("SetupMove", "IdleManager", function(ply, mvd)
 	if ply:Alive() then
-		for k, key in pairs(MoveKeys) do
+		for k = 1, #MoveKeys do
+			local key = MoveKeys[k]
 			if mvd:KeyDown(key) then
 				ply:SetLastMove(CurTime())
 			end

@@ -1,3 +1,7 @@
+local ZP = ZombiePlague
+local ExtraItem = ZP.ExtraItem
+local WeaponManager = ZP.WeaponManager
+
 ExtraItem.ID = "ZPGrenade"
 ExtraItem.Name = "ExtraItemGrenadeName"
 ExtraItem.Price = 3

@@ -1,4 +1,8 @@
-﻿ExtraItem.ID = "ZPOrbitalStrike"
+local ZP = ZombiePlague
+local ExtraItem = ZP.ExtraItem
+local WeaponManager = ZP.WeaponManager
+
+ExtraItem.ID = "ZPOrbitalStrike"
 ExtraItem.Name = "ExtraItemOrbitalStrikeName"
 ExtraItem.Price = 30
 function ExtraItem:OnBuy(ply)

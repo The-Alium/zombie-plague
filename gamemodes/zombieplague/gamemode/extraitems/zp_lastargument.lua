@@ -1,3 +1,7 @@
+local ZP = ZombiePlague
+local ExtraItem = ZP.ExtraItem
+local WEAPON_PRIMARY = ZP.WEAPON_PRIMARY
+
 ExtraItem.ID = "ZPSuicide"
 ExtraItem.Name = "ExtraItemSuicideName"
 ExtraItem.Price = 6

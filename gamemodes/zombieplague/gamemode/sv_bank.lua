@@ -1,4 +1,13 @@
-Bank = {BankStorageType = "text", AmmoPacksStorage = {}, Time = 5, ShouldSaveAmmoPacks = true}
+local ZP = ZombiePlague
+local Bank = ZP.Bank
+
+do
+	local init = {BankStorageType = "text", AmmoPacksStorage = {}, Time = 5, ShouldSaveAmmoPacks = true}
+	local _zp_dst = ZombiePlague.Bank
+	for _zp_k, _zp_v in pairs(init) do
+		_zp_dst[_zp_k] = _zp_v
+	end
+end
 
 function Bank:SetPlayerAmmoPacks(ply, Amount)
 	Bank.AmmoPacksStorage[ply:SteamID64()] = Amount
@@ -18,22 +27,22 @@ end
 function Bank:GiveTakeAmmoPacks(Requester, Target, GiveTake, Amount)
 	if Requester:IsSuperAdmin() then
 		if Target then
-			if Amount && Amount > 0 then
+			if Amount and Amount > 0 then
 				if GiveTake then
 					Target:GiveAmmoPacks(Amount)
-					SendPopupMessage(Target, "AmmoPackGiveName", Requester:Name(), Amount)
+					ZP.SendPopupMessage(Target, "AmmoPackGiveName", Requester:Name(), Amount)
 				else
 					Target:TakeAmmoPacks(Amount)
-					SendPopupMessage(Target, "AmmoPackTakeName", Requester:Name(), Amount)
+					ZP.SendPopupMessage(Target, "AmmoPackTakeName", Requester:Name(), Amount)
 				end
 			else
-				SendPopupMessage(Requester, "AmmoPackGiveInvalidAmount")
+				ZP.SendPopupMessage(Requester, "AmmoPackGiveInvalidAmount")
 			end
 		else
-			SendPopupMessage(Requester, "AmmoPackGivePlyNotFound")
+			ZP.SendPopupMessage(Requester, "AmmoPackGivePlyNotFound")
 		end
 	else
-		SendPopupMessage(Requester, "CommandNotAccess")
+		ZP.SendPopupMessage(Requester, "CommandNotAccess")
 	end
 end
 

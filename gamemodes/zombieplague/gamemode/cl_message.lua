@@ -1,5 +1,12 @@
+local ZP = ZombiePlague
+local TEAM_HUMANS = ZP.TEAM_HUMANS
+local TEAM_ZOMBIES = ZP.TEAM_ZOMBIES
+local Dictionary = ZP.Dictionary
+local RNDX = ZP.RNDX
+
 local function ResolvePhraseArgs(Args)
-	for i, Arg in ipairs(Args) do
+	for i = 1, #Args do
+		local Arg = Args[i]
 		if istable(Arg) and Arg.__phrase then
 			Args[i] = Dictionary:GetPhrase(Arg.__phrase)
 		end
@@ -40,7 +47,12 @@ net.Receive("SendNotifyMessage", function()
 
 	local bg = vgui.Create("DPanel", ZPNotice)
 	bg:Dock(FILL)
-	bg:SetBackgroundColor(Color(0, 0, 0,150))
+	bg.Paint = function(_, w, h)
+		if RNDX then
+			RNDX.Draw(8, 0, 0, w, h, Color(10, 12, 10, 214))
+			RNDX.DrawOutlined(8, 0, 0, w, h, Color(230, 226, 214, 32), 1)
+		end
+	end
 
 	local lbl = vgui.Create("DLabel", ZPNotice)
 	lbl:Dock(FILL)

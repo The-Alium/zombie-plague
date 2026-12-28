@@ -1,4 +1,15 @@
-OptionMenu = {ContentPanelBorder = 20, Categories = {}, WarningPopups = {}}
+local ZP = ZombiePlague
+local HudManager = ZP.HudManager
+local Dictionary = ZP.Dictionary
+local OptionMenu = ZP.OptionMenu
+
+do
+	local init = {ContentPanelBorder = 20, Categories = {}, WarningPopups = {}}
+	local _zp_dst = ZombiePlague.OptionMenu
+	for _zp_k, _zp_v in pairs(init) do
+		_zp_dst[_zp_k] = _zp_v
+	end
+end
 function OptionMenu:CreateOptionsMenu()
 	local FrameWidth = 600
 	local FrameHeight = 415
@@ -17,7 +28,8 @@ function OptionMenu:CreateOptionsMenu()
 		HudManager:CreateBox(2, 4, Color(36, 36, 36), Color(145, 145, 145), 0, 0, Width, Height)
 	end
 	function DOptionMenu:OnClose()
-		for k, Popups in pairs(OptionMenu.WarningPopups) do
+		for k = 1, #OptionMenu.WarningPopups do
+			local Popups = OptionMenu.WarningPopups[k]
 			if Popups.Close then
 				Popups:Close()
 			end
@@ -52,7 +64,7 @@ function OptionMenu:CreateOptionsMenu()
 	DOptionMenu:MakePopup()
 end
 function OptionMenu:AddItem(Category, ItemID, CreateFunction)
-	if !self.Categories[Category] then
+	if not self.Categories[Category] then
 		self.Categories[Category] = {}
 	end
 
@@ -105,7 +117,7 @@ function OptionMenu:CreateWarningPopup(TitleText, Text, YesText, YesFunction, No
 
 	WarningPopup:MakePopup()
 	
-	table.insert(self.WarningPopups, WarningPopup)
+	self.WarningPopups[#self.WarningPopups + 1] = WarningPopup
 end
 
 include("zombieplague/gamemode/vgui/vgui_hudcustomizer.lua")

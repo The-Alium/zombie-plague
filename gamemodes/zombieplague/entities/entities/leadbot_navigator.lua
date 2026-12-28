@@ -1,5 +1,11 @@
 if SERVER then AddCSLuaFile() end
 
+local IsValid = IsValid
+local CurTime = CurTime
+local IsEntity = IsEntity
+local math_cos = math.cos
+local math_pi = math.pi
+
 ENT.Base = "base_nextbot"
 ENT.Type = "nextbot"
 
@@ -54,7 +60,7 @@ function ENT:Think()
 
     self.loco:SetVelocity(vector_origin)
 
-    self:NextThink(CurTime())
+    self:NextThink(CurTime() + 0.05)
 
     return true
 end
@@ -121,7 +127,7 @@ function ENT:CanSee(ply, fov)
 
     fov = (fov == nil) or fov
 
-    if fov and not self:InFOV(ply, math.cos(0.5 * (self:GetFOV() or 90) * math.pi / 180)) then
+    if fov and not self:InFOV(ply, math_cos(0.5 * (self:GetFOV() or 90) * math_pi / 180)) then
         return false
     end
 
@@ -132,7 +138,7 @@ function ENT:CanSee(ply, fov)
 
     local filter = {owner, self}
 
-    for _, p in ipairs(player.GetAll()) do
+    for _, p in player.Iterator() do
         if p ~= ply then filter[#filter + 1] = p end
     end
 

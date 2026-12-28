@@ -1,3 +1,7 @@
+local ZP = ZombiePlague
+local Weapon = ZP.Weapon
+local WEAPON_PRIMARY = ZP.WEAPON_PRIMARY
+
 Weapon.PrettyName = "KRISS Vector"
 Weapon.WeaponID = "m9k_vector"
 Weapon.DamageMultiplier = 1 -- OLOLOLO 1 DMGAMPL

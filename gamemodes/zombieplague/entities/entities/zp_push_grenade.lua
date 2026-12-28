@@ -1,3 +1,7 @@
+local ZP = ZombiePlague
+local TEAM_HUMANS = ZP.TEAM_HUMANS
+local EXPLODE_ON_HIT_MODE = ZP.EXPLODE_ON_HIT_MODE
+
 AddCSLuaFile()
 
 ENT.Type = "anim"
@@ -38,7 +42,9 @@ function ENT:Explode()
 
 	-- Push players
 	if SERVER then
-		for _, ent in ipairs(ents.FindInSphere(pos, radius)) do
+		local NearbyEnts = ents.FindInSphere(pos, radius)
+		for i = 1, #NearbyEnts do
+			local ent = NearbyEnts[i]
 			if IsValid(ent) and ent:IsPlayer() and ent:Alive() then
 				if ent:Team() == TEAM_HUMANS or ent == Ply then
 					local dir = (ent:GetPos() - pos):GetNormalized()
@@ -55,7 +61,7 @@ function ENT:Explode()
 end
 
 function ENT:OnHit()
-	if !self.Armed then
+	if not self.Armed then
 		self:EmitSound("weapons/bugbait/bugbait_impact3.wav")
 	end
 end

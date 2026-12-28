@@ -1,3 +1,7 @@
+local ZP = ZombiePlague
+local Weapon = ZP.Weapon
+local WEAPON_MELEE = ZP.WEAPON_MELEE
+
 Weapon.PrettyName = "Knife"
 Weapon.WeaponID = "weapon_ff_knife"
 Weapon.DamageMultiplier = 1.64

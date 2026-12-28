@@ -1,4 +1,9 @@
-﻿ExtraItem.ID = "ZPNerveGas"
+local ZP = ZombiePlague
+local ExtraItem = ZP.ExtraItem
+local ITEM_ZOMBIE = ZP.ITEM_ZOMBIE
+local WeaponManager = ZP.WeaponManager
+
+ExtraItem.ID = "ZPNerveGas"
 ExtraItem.Name = "ExtraItemNerveGasName"
 ExtraItem.Price = 20
 ExtraItem.Type = ITEM_ZOMBIE

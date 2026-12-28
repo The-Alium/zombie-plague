@@ -1,6 +1,31 @@
 include("shared.lua")
 
-RNDX = include("rndx.lua")
+local ZP = ZombiePlague
+local RoundManager = ZP.RoundManager
+local PlayerManager = ZP.PlayerManager
+
+do
+	local ScrW = ScrW
+	local ScrH = ScrH
+	local math_min = math.min
+	local math_floor = math.floor
+	local scaleMul = math_min(ScrW(), ScrH()) / 100
+
+	function ZP.Scale(value)
+		return math_floor(value * scaleMul + 0.5)
+	end
+
+	hook.Add("OnScreenSizeChanged", "ZP_UIScale", function()
+		scaleMul = math_min(ScrW(), ScrH()) / 100
+	end)
+end
+
+ZP.RNDX = include("rndx.lua")
+local RNDX = ZP.RNDX
+if RNDX and RNDX.SetDefaultShape then
+	RNDX.SetDefaultShape(RNDX.SHAPE_IOS)
+end
+local IsValid = IsValid
 include("cl_roundmanager.lua")
 include("cl_particlemanager.lua")
 include("cl_message.lua")
@@ -18,14 +43,15 @@ include("cl_motd.lua")
 include("cl_taunts.lua")
 
 function GM:PlayerFootstep(ply)
-	return !ply:GetFootstep() -- Since true = no footsteps, false = footsteps
+	return not ply:GetFootstep() -- Since true = no footsteps, false = footsteps
 end
 net.Receive("SendServerStatus", function()
 	local Info = net.ReadTable()
 	RoundManager:SetTimer(Info.Timer)
 	RoundManager:SetRoundState(Info.RoundState)
 	RoundManager:SetRound(Info.Round)
-	for k, TempPly in pairs(Info.Players) do
+	for k = 1, #Info.Players do
+		local TempPly = Info.Players[k]
 		local ply = PlayerManager:DiscoverPlayerByTextID(TempPly.ID)
 		if IsValid(ply) then
 			ply:SetMaxBatteryCharge(TempPly.Battery)
@@ -43,8 +69,9 @@ end)
 local cv_fov = GetConVar("fov_desired")
 
 function GM:CalcView(ply, origin, angles, fov, znear, zfar)
-    if ply:IsPlayingTaunt() then return end
-    if isEndGame then return end
+    if not IsValid(ply) then return end
+    if ply.IsPlayingTaunt and ply:IsPlayingTaunt() then return end
+    if ZP.isEndGame then return end
 
     local Vehicle = ply:GetVehicle()
     local Weapon  = ply:GetActiveWeapon()
@@ -84,7 +111,7 @@ hook.Add("HUDDrawPickupHistory", "removepickuphistory", function()
 	return true
 end)
 hook.Add("InitPostEntity", "PlayerRdy", function()
-	if !file.Exists("zombieplague", "DATA") then
+	if not file.Exists("zombieplague", "DATA") then
 		file.CreateDir("zombieplague")
 	end
 	net.Start("RequestServerStatus")

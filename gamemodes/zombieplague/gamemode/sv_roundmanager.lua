@@ -1,3 +1,35 @@
+local ZP = ZombiePlague
+local TEAM_HUMANS = ZP.TEAM_HUMANS
+local TEAM_ZOMBIES = ZP.TEAM_ZOMBIES
+local ZOMBIES_WIN = ZP.ZOMBIES_WIN
+local HUMANS_WIN = ZP.HUMANS_WIN
+local ROUND_DRAW = ZP.ROUND_DRAW
+local HUMANWIN_TIMEOUT = ZP.HUMANWIN_TIMEOUT
+local ROUND_WAITING_PLAYERS = ZP.ROUND_WAITING_PLAYERS
+local ROUND_STARTING_NEW_ROUND = ZP.ROUND_STARTING_NEW_ROUND
+local ROUND_PLAYING = ZP.ROUND_PLAYING
+local ROUND_ENDINGGAME = ZP.ROUND_ENDINGGAME
+local ROUND_RESTARTING = ZP.ROUND_RESTARTING
+local ROUND_CHOOSING_ZOMBIES = ZP.ROUND_CHOOSING_ZOMBIES
+local ROUND_ENDINGROUND = ZP.ROUND_ENDINGROUND
+local SURVIVOR_COLOR = ZP.SURVIVOR_COLOR
+local HUMANS_COLOR = ZP.HUMANS_COLOR
+local ZOMBIES_COLOR = ZP.ZOMBIES_COLOR
+local WEAPON_PRIMARY = ZP.WEAPON_PRIMARY
+local WEAPON_SECONDARY = ZP.WEAPON_SECONDARY
+local WEAPON_MELEE = ZP.WEAPON_MELEE
+local WARNING_MESSAGE = ZP.WARNING_MESSAGE
+local HumanWinSounds = ZP.HumanWinSounds
+local ZombieWinSounds = ZP.ZombieWinSounds
+local DrawSounds = ZP.DrawSounds
+local CountDownSound = ZP.CountDownSound
+local UnfreezeSounds = ZP.UnfreezeSounds
+local RoundManager = ZP.RoundManager
+local PlayerManager = ZP.PlayerManager
+local WeaponManager = ZP.WeaponManager
+local Utils = ZP.Utils
+local ConvarManager = ZP.ConvarManager
+
 ConvarManager:CreateConVar("zp_min_players", 2, 8, "cvar used to define minimun players to start the round.")
 ConvarManager:CreateConVar("zp_newround_delay", 10, 8, "cvar used to define new round time delay.")
 ConvarManager:CreateConVar("zp_infection_delay", 15, 8, "cvar used to define infection time delay.")
@@ -19,7 +51,8 @@ function RoundManager:SearchRounds()
 
 	local Files = Utils:RecursiveFileSearch("zombieplague/gamemode/rounds", ".lua")
 	if Files then
-		for k, File in pairs(Files) do
+		for k = 1, #Files do
+			local File = Files[k]
 			local RoundToAdd = {}
 			RoundToAdd.MinPlayers = cvars.Number("zp_min_players", 2)
 			RoundToAdd.Chance = 100
@@ -28,10 +61,11 @@ function RoundManager:SearchRounds()
 			RoundToAdd.AllowLateWeaponChoice = nil
 			RoundToAdd.ShouldBeEnabled = function()return true end
 			RoundToAdd.Order = 100
-			include(Files)
+			ZP.RoundToAdd = RoundToAdd
+			include(File)
 
 			if RoundToAdd:ShouldBeEnabled() then
-				if !RoundToAdd.StartFunction || !RoundToAdd.Name then
+				if not RoundToAdd.StartFunction or not RoundToAdd.Name then
 					Utils:Print(WARNING_MESSAGE, "Invalid round format: '" .. File .. "'!")
 				else
 					RoundManager:AddRoundType(RoundToAdd)
@@ -44,9 +78,16 @@ function RoundManager:AddExtraRounds(ExtraRounds)
 	self.ExtraRounds = self.ExtraRounds + ExtraRounds
 end
 function RoundManager:AddRoundType(RoundID, RoundType)
+	if istable(RoundID) and RoundType == nil then
+		RoundType = RoundID
+		RoundID = RoundType.Name or ("CustomRound" .. table.Count(RoundManager.Rounds) + 1)
+	end
+	if not RoundID or not RoundType then return end
+
 	RoundManager.Rounds[RoundID] = RoundType
 	if RoundType.StartSound then
-		for k, SoundPath in pairs(RoundType.StartSound) do
+		for k = 1, #RoundType.StartSound do
+			local SoundPath = RoundType.StartSound[k]
 			resource.AddFile("sound/" .. SoundPath)
 		end
 	end
@@ -59,8 +100,10 @@ function RoundManager:GetServerStatus(Requester)
 		Players = {}
 	}
 
-	for i, ply in ipairs(RoundManager:GetPlayersToPlay()) do
-		table.insert(ServerStatus.Players, {ID = PlayerManager:GetPlayerID(ply),
+	local StatusPlayers = RoundManager:GetPlayersToPlay()
+	for i = 1, #StatusPlayers do
+		local ply = StatusPlayers[i]
+		ServerStatus.Players[#ServerStatus.Players + 1] = {ID = PlayerManager:GetPlayerID(ply),
 			AmmoPacks = ply:GetAmmoPacks(),
 			Battery = ply:GetMaxBatteryCharge(),
 			ZombieClass = ply:GetZombieClass().Name,
@@ -69,14 +112,14 @@ function RoundManager:GetServerStatus(Requester)
 			Footstep = ply:GetFootstep(),
 			AbilityPower = ply:GetAbilityPower(),
 			MaxAbilityPower = ply:GetMaxAbilityPower()
-		})
+		}
 	end
 
 	return ServerStatus
 end
 function RoundManager:SetTimer(Time, TimeFunction)
 	local curmap = game.GetMap()
-	if !string.StartsWith(curmap, "ze_") and Time > 300 then return end
+	if not string.StartsWith(curmap, "ze_") and Time > 300 then return end
 
 	timer.Destroy("ZombiePlagueTimer")
 	timer.Create("ZombiePlagueTimer", Time, 1, TimeFunction)
@@ -91,12 +134,12 @@ end
 function RoundManager:CheckRoundEnd()
 	local CurrentRoundPlaying = RoundManager:GetCurrentRoundPlaying()
 
-	if CurrentRoundPlaying.Respawn && CurrentRoundPlaying.RoundEndFunction then
+	if CurrentRoundPlaying and CurrentRoundPlaying.Respawn and CurrentRoundPlaying.RoundEndFunction then
 		CurrentRoundPlaying:RoundEndFunction()
 	else
 		local HumansAlive = RoundManager:CountHumansAlive()
 		local ZombiesAlive = RoundManager:CountZombiesAlive()
-		if HumansAlive == 0 && ZombiesAlive == 0 then
+		if HumansAlive == 0 and ZombiesAlive == 0 then
 			RoundManager:EndRound(ROUND_DRAW)
 		elseif HumansAlive == 0 then
 			RoundManager:EndRound(ZOMBIES_WIN)
@@ -114,8 +157,10 @@ function RoundManager:Prepare()
 		hook.Run("ZPPrePreparingRound")
 		game.CleanUpMap()
 		RoundManager:SetRoundState(ROUND_STARTING_NEW_ROUND)
-		for i, ply in ipairs(RoundManager:GetPlayersToPlay()) do
-			if ply:Team() != TEAM_ZOMBIES and ply:Alive() then ply:SaveInventory() end
+		local PreparePlayers = RoundManager:GetPlayersToPlay()
+		for i = 1, #PreparePlayers do
+			local ply = PreparePlayers[i]
+			if ply:Team() ~= TEAM_ZOMBIES and ply:Alive() then ply:SaveInventory() end
 			ply:SetNemesis(false)
 			ply:SetSurvivor(false)
 			ply:SetLight(nil)
@@ -131,14 +176,16 @@ function RoundManager:Prepare()
 end
 
 function RoundManager:FreezeTime()
-	for Key, Ply in pairs(RoundManager:GetAlivePlayers()) do
+	local AlivePlayers = RoundManager:GetAlivePlayers()
+	for Key = 1, #AlivePlayers do
+		local Ply = AlivePlayers[Key]
 		RoundManager:FreezePlayer(Ply)
 	end
 
 	local FreezeDelayTime = cvars.Number("zp_freeze_time_delay", 5)
 
 	RoundManager:SetTimer(FreezeDelayTime, function()
-		for Key, Ply in pairs(player.GetAll()) do
+		for Key, Ply in player.Iterator() do
 			RoundManager:UnfreezePlayer(Ply)
 		end
 
@@ -156,16 +203,16 @@ function RoundManager:FreezeTime()
 				TimeToWait = 0
 			end
 
-			BroadcastSound(SafeTableRandom(UnfreezeSounds))
+			ZP.BroadcastSound(UnfreezeSounds[math.random(#UnfreezeSounds)])
 
 			timer.Create("NoSoundInfectionDelayTimer", TimeToWait, 1, function()
-				BroadcastSound(CountDownSound[Count])
+				ZP.BroadcastSound(CountDownSound[Count])
 
 				timer.Create(TimerSoundIdentifier, 1, Count, function()
 					local RepsLeft = timer.RepsLeft(TimerSoundIdentifier)
 
 					if RepsLeft > 0 then
-						BroadcastSound(CountDownSound[RepsLeft])
+						ZP.BroadcastSound(CountDownSound[RepsLeft])
 					end
 				end)
 			end)
@@ -207,7 +254,7 @@ function RoundManager:TryNewRound()
 		RoundManager:WaitPlayers()
 	end
 
-	for i, ply in ipairs(player.GetAll()) do
+	for i, ply in player.Iterator() do
 		hook.Call("ZPResetAbilityEvent" .. ply:SteamID64(), GAMEMODE)
 	end
 end
@@ -218,14 +265,15 @@ function RoundManager:NewRound()
 	for k, Round in pairs(RoundManager:GetRounds()) do
 		if TotalPlayers >= Round.MinPlayers then
 			TotalChance = TotalChance + Round.Chance
-			table.insert(ValidRounds, Round)
+			ValidRounds[#ValidRounds + 1] = Round
 		end
 	end
 	if TotalChance > 0 then
 		local Floor = 1
 		local Dice = math.random(Floor, TotalChance)
 
-		for k, Round in pairs(ValidRounds) do
+		for k = 1, #ValidRounds do
+			local Round = ValidRounds[k]
 			Floor = Floor + Round.Chance
 			if Dice < Floor then
 				RoundManager:StartRound(Round)
@@ -251,25 +299,25 @@ function RoundManager:EndRound(Reason)
 	RoundManager:SetRoundState(ROUND_ENDINGROUND)
 
 	if Reason == ZOMBIES_WIN then
-		for i, ply in ipairs(player.GetAll()) do
-			SendNotifyMessage(ply, "ZombiesWin", 5, ZOMBIES_COLOR)
+		for i, ply in player.Iterator() do
+			ZP.SendNotifyMessage(ply, "ZombiesWin", 5, ZOMBIES_COLOR)
 		end
-		BroadcastSound(SafeTableRandom(ZombieWinSounds))
+		ZP.BroadcastSound(ZombieWinSounds[math.random(#ZombieWinSounds)])
 	elseif Reason == HUMANS_WIN then
-		for i, ply in ipairs(player.GetAll()) do
-			SendNotifyMessage(ply, "HumansWin", 5, HUMANS_COLOR)
+		for i, ply in player.Iterator() do
+			ZP.SendNotifyMessage(ply, "HumansWin", 5, HUMANS_COLOR)
 		end
-		BroadcastSound(SafeTableRandom(HumanWinSounds))
+		ZP.BroadcastSound(HumanWinSounds[math.random(#HumanWinSounds)])
 	elseif Reason == HUMANWIN_TIMEOUT then
-		for i, ply in ipairs(player.GetAll()) do
-			SendNotifyMessage(ply, "HumansWinTimeout", 5, HUMANS_COLOR)
+		for i, ply in player.Iterator() do
+			ZP.SendNotifyMessage(ply, "HumansWinTimeout", 5, HUMANS_COLOR)
 		end
-		BroadcastSound(SafeTableRandom(DrawSounds))
+		ZP.BroadcastSound(DrawSounds[math.random(#DrawSounds)])
 	else
-		for i, ply in ipairs(player.GetAll()) do
-			SendNotifyMessage(ply, "RoundDraw", 5, Color(255, 238, 0, 150))
+		for i, ply in player.Iterator() do
+			ZP.SendNotifyMessage(ply, "RoundDraw", 5, Color(255, 238, 0, 150))
 		end
-		BroadcastSound(SafeTableRandom(DrawSounds))
+		ZP.BroadcastSound(DrawSounds[math.random(#DrawSounds)])
 	end
 
 	if RoundManager:GetRound() < (cvars.Number("zp_max_rounds", 10) + self.ExtraRounds) then
@@ -321,7 +369,7 @@ function RoundManager:StartRound(RoundToStart, ply)
 	if allowLate == nil then allowLate = cvars.Bool("zp_allow_late_weapon_choice", true) end
 	self:SetAllowLateWeaponChoice(allowLate)
 	if RoundToStart.StartSound then
-		BroadcastSound(SafeTableRandom(RoundToStart.StartSound))
+		ZP.BroadcastSound(RoundToStart.StartSound[math.random(#RoundToStart.StartSound)])
 
 --[[ 		net.Start("SendRoundsLeft")
 			net.WriteInt(self:RoundsLeft(), 8)
@@ -359,7 +407,7 @@ function RoundManager:GetRounds()
 	return RoundManager.Rounds
 end
 function RoundManager:ShouldRoundEnd()
-	return RoundManager:CountHumansAlive() == 0 || RoundManager:CountZombiesAlive() == 0
+	return RoundManager:CountHumansAlive() == 0 or RoundManager:CountZombiesAlive() == 0
 end
 function RoundManager:OpenRoundsMenu(ply)
 	local Pretty = {}
@@ -380,34 +428,43 @@ function RoundManager:OpenRoundsMenu(ply)
 	net.Send(ply)
 end
 function RoundManager:AddPlayerToPlay(ply)
-	table.insert(RoundManager.PlayersToPlay, ply)
+	RoundManager.PlayersToPlay[#RoundManager.PlayersToPlay + 1] = ply
 	if RoundManager:GetRoundState() == ROUND_PLAYING then
 		ply:SetTeam(TEAM_ZOMBIES)
 	else
 		ply:SetTeam(TEAM_HUMANS)
 	end
 
-	if RoundManager:GetRoundState() == ROUND_WAITING_PLAYERS && RoundManager:CountPlayersToPlay() >= cvars.Number("zp_min_players", 2) then
+	if RoundManager:GetRoundState() == ROUND_WAITING_PLAYERS and RoundManager:CountPlayersToPlay() >= cvars.Number("zp_min_players", 2) then
 		RoundManager:RestartRound()
 	end
 end
 function RoundManager:RemovePlayerToPlay(ply)
+	local wasZombie = ply:IsZombie()
+	local wasHuman = ply:IsHuman()
+
 	ply:SetTeam(TEAM_SPECTATOR)
 	table.RemoveByValue(RoundManager.PlayersToPlay, ply)
 
-	if ply:IsZombie() && RoundManager:CountZombiesAlive() == 0 && RoundManager:CountHumansAlive() > 1 then
-		local NewZombie = SafeTableRandom(RoundManager:GetAliveHumans())
-		NewZombie:Infect()
+	if wasZombie and RoundManager:CountZombiesAlive() == 0 and RoundManager:CountHumansAlive() > 1 then
+		local AliveHumans = RoundManager:GetAliveHumans()
+		local NewZombie = AliveHumans[math.random(#AliveHumans)]
+		if IsValid(NewZombie) then
+			NewZombie:Infect()
 
-		for i, ply in ipairs(player.GetAll()) do
-			SendPopupMessage(ply, "LastZombieLeft", NewZombie:Name())
+			for i, other in player.Iterator() do
+				ZP.SendPopupMessage(other, "LastZombieLeft", NewZombie:Name())
+			end
 		end
-	elseif ply:IsHuman() && RoundManager:CountHumansAlive() == 0 && RoundManager:CountZombiesAlive() > 1 then
-		local NewHuman = SafeTableRandom(RoundManager:GetAliveZombies())
-		NewHuman:Cure()
+	elseif wasHuman and RoundManager:CountHumansAlive() == 0 and RoundManager:CountZombiesAlive() > 1 then
+		local AliveZombies = RoundManager:GetAliveZombies()
+		local NewHuman = AliveZombies[math.random(#AliveZombies)]
+		if IsValid(NewHuman) then
+			NewHuman:Cure()
 
-		for i, ply in ipairs(player.GetAll()) do
-			SendPopupMessage(ply, "LastHumanLeft", NewHuman:Name())
+			for i, other in player.Iterator() do
+				ZP.SendPopupMessage(other, "LastHumanLeft", NewHuman:Name())
+			end
 		end
 	end
 	if RoundManager:GetRoundState() == ROUND_PLAYING then
@@ -418,7 +475,8 @@ function RoundManager:RemovePlayerToPlay(ply)
 end
 function RoundManager:CountPlayersToPlay()
 	local PlayersToPlay = 0
-	for i, ply in ipairs(self.PlayersToPlay) do
+	for i = 1, #self.PlayersToPlay do
+		local ply = self.PlayersToPlay[i]
 		if IsValid(ply) then
 			PlayersToPlay = PlayersToPlay + 1
 		end
@@ -428,8 +486,9 @@ function RoundManager:CountPlayersToPlay()
 end
 function RoundManager:CountPlayersToPlayAlive()
 	local Alive = 0
-	for i, ply in ipairs(self.PlayersToPlay) do
-		if IsValid(ply) && ply:Alive() then
+	for i = 1, #self.PlayersToPlay do
+		local ply = self.PlayersToPlay[i]
+		if IsValid(ply) and ply:Alive() then
 			Alive = Alive + 1
 		end
 	end
@@ -439,25 +498,30 @@ end
 function RoundManager:GetPlayersToPlay(Alive)
 	local PlayersToPlay = {}
 
-	for i, ply in ipairs(self.PlayersToPlay) do
+	local write = 0
+	for i = 1, #self.PlayersToPlay do
+		local ply = self.PlayersToPlay[i]
 		if IsValid(ply) then
-			if !Alive || ply:Alive() then
-				table.insert(PlayersToPlay, ply)
+			write = write + 1
+			self.PlayersToPlay[write] = ply
+			if not Alive or ply:Alive() then
+				PlayersToPlay[#PlayersToPlay + 1] = ply
 			end
-		else
-			table.remove(self.PlayersToPlay, k)
 		end
+	end
+	for i = write + 1, #self.PlayersToPlay do
+		self.PlayersToPlay[i] = nil
 	end
 
 	return PlayersToPlay
 end
 function RoundManager:AddPlayerToBeRewarded(ply)
-	table.insert(self.PlayersToReward[ply:Team()], ply:SteamID64())
+	self.PlayersToReward[ply:Team()][#self.PlayersToReward[ply:Team()] + 1] = ply:SteamID64()
 end
 function RoundManager:ReturnValidPlayerToBeRewardedOrNil(SteamID64, Team)
 	local ply = player.GetBySteamID64(SteamID64)
 
-	return (ply && ply:Team() == Team) and ply or nil
+	return (ply and ply:Team() == Team) and ply or nil
 end
 function RoundManager:AddDefaultRounds()
 	local ROUND = {}
@@ -471,13 +535,16 @@ function RoundManager:AddDefaultRounds()
 	ROUND.StartFunction = function(ply)
 		local AllPlayers = RoundManager:GetPlayersToPlay(true)
 		local AvailablePlayers = {}
-		for _, v in ipairs(AllPlayers) do table.insert(AvailablePlayers, v) end
+		for i = 1, #AllPlayers do
+			local v = AllPlayers[i]
+			AvailablePlayers[#AvailablePlayers + 1] = v
+		end
 
 		local numToInfect = math.max(1, math.ceil(#AllPlayers * 0.10))
 		local Zombies = {}
 
 		if ply then
-			table.insert(Zombies, ply)
+			Zombies[#Zombies + 1] = ply
 			table.RemoveByValue(AvailablePlayers, ply)
 			numToInfect = numToInfect - 1
 		end
@@ -485,27 +552,30 @@ function RoundManager:AddDefaultRounds()
 		for i = 1, numToInfect do
 			if #AvailablePlayers > 0 then
 				local z = table.Random(AvailablePlayers)
-				table.insert(Zombies, z)
+				Zombies[#Zombies + 1] = z
 				table.RemoveByValue(AvailablePlayers, z)
 			end
 		end
 
 		local firstZombieName = Zombies[1] and Zombies[1]:Name() or "Zombie"
 
-		for i, p in ipairs(AllPlayers) do
+		for i = 1, #AllPlayers do
+			local p = AllPlayers[i]
 			self:AddPlayerToBeRewarded(p)
 			p.FirstZombie = false
 			timer.Simple(0,function()
 				local clr = (p:Team() == TEAM_ZOMBIES) and (ZOMBIES_COLOR or Color(255, 0, 0)) or (HUMANS_COLOR or Color(0, 200, 255))
-				SendNotifyMessage(p, "RoundSimple", 5, clr)
+				ZP.SendNotifyMessage(p, "RoundSimple", 5, clr)
 			end)
 			--SendPopupMessage(p, "NoticeFirstZombie", firstZombieName) nah, we dont need this
-			for _, z in ipairs(Zombies) do
-				SendInfectionEvent(p, z, nil, true)
+			for i = 1, #Zombies do
+				local z = Zombies[i]
+				ZP.SendInfectionEvent(p, z, nil, true)
 			end
 		end
 
-		for _, z in ipairs(Zombies) do
+		for i = 1, #Zombies do
+			local z = Zombies[i]
 			z.FirstZombie = true
 			z:Infect()
 			local curtimer = RoundManager:GetTime()
@@ -537,7 +607,8 @@ function RoundManager:AddDefaultRounds()
 			end
 		end
 
-		for i, ply in ipairs(ValidPlayers) do
+		for i = 1, #ValidPlayers do
+			local ply = ValidPlayers[i]
 			self:AddPlayerToBeRewarded(ply)
 			SendNotifyMessage(ply, "NoticeMultiInfection", 5, Color(0, 255, 0))
 		end
@@ -558,19 +629,20 @@ function RoundManager:AddDefaultRounds()
 	ROUND.Order = 3
 	ROUND.StartFunction = function()
 		local PlayersToPlay = RoundManager:GetPlayersToPlay(true)
-		local Nemesis = SafeTableRandom(PlayersToPlay)
+		local Nemesis = PlayersToPlay[math.random(#PlayersToPlay)]
 
 		Nemesis:MakeNemesis()
 		local curtimer = RoundManager:GetTime()
 		RoundManager:SetTimer(curtimer + 20 * #PlayersToPlay, function() self:EndRound(HUMANWIN_TIMEOUT) end) -- i think for NEMESIS 20 * everyhuman its enough
 
-		for i, ply in ipairs(PlayersToPlay) do
+		for i = 1, #PlayersToPlay do
+			local ply = PlayersToPlay[i]
 			self:AddPlayerToBeRewarded(ply)
 			--SendPopupMessage(ply, "NoticeNemesis", Nemesis:Name())
 			local clr = (ply:Team() == TEAM_ZOMBIES) and (ZOMBIES_COLOR or Color(255, 0, 0)) or (HUMANS_COLOR or Color(0, 200, 255))
-			SendNotifyMessage(ply, "NoticeNemesis", 5, clr, Nemesis:Name())
+			ZP.SendNotifyMessage(ply, "NoticeNemesis", 5, clr, Nemesis:Name())
 
-			if ROUND.Respawn && ply:IsHuman() then
+			if ROUND.Respawn and ply:IsHuman() then
 				ply.Lifes = 5
 			end
 		end
@@ -596,13 +668,14 @@ function RoundManager:AddDefaultRounds()
 		local Players = RoundManager:GetPlayersToPlay(true)
 		local Survivor = table.Random(Players)
 		table.RemoveByValue(Players, Survivor)
-		for i, ply in ipairs(Players) do
+		for i = 1, #Players do
+			local ply = Players[i]
 			if ROUND.Respawn then
 				ply.Lifes = 5
 			end
 			ply:Infect()
 			self:AddPlayerToBeRewarded(ply)
-			SendNotifyMessage(ply, "NoticeSurvivor", 5, SURVIVOR_COLOR, Survivor:Name())
+			ZP.SendNotifyMessage(ply, "NoticeSurvivor", 5, SURVIVOR_COLOR, Survivor:Name())
 		end
 		Survivor:MakeSurvivor()
 		local curtimer = RoundManager:GetTime()
@@ -642,7 +715,7 @@ function RoundManager:AddDefaultRounds()
 
 			self:AddPlayerToBeRewarded(v)
 			local clr = (v:Team() == TEAM_ZOMBIES) and (ZOMBIES_COLOR or Color(255, 0, 0)) or (HUMANS_COLOR or Color(0, 200, 255))
-			SendNotifyMessage(v, "NoticeSwarm", 5, clr)
+			ZP.SendNotifyMessage(v, "NoticeSwarm", 5, clr)
 		end
 	end
 	RoundManager:AddRoundType("SwarmRound", ROUND)
@@ -669,10 +742,12 @@ function RoundManager:AddDefaultRounds()
 
 			self:AddPlayerToBeRewarded(v)
 			local clr = (v:Team() == TEAM_ZOMBIES) and (ZOMBIES_COLOR or Color(255, 0, 0)) or (HUMANS_COLOR or Color(0, 200, 255))
-			SendNotifyMessage(v, "NoticePlague", 5, clr)
+			ZP.SendNotifyMessage(v, "NoticePlague", 5, clr)
 		end
-		SafeTableRandom(RoundManager:GetAliveZombies()):MakeNemesis()
-		SafeTableRandom(RoundManager:GetAliveHumans()):MakeSurvivor()
+		local AliveZombies = RoundManager:GetAliveZombies()
+		local AliveHumans = RoundManager:GetAliveHumans()
+		AliveZombies[math.random(#AliveZombies)]:MakeNemesis()
+		AliveHumans[math.random(#AliveHumans)]:MakeSurvivor()
 	end
 	RoundManager:AddRoundType("PlagueRound", ROUND)
 end
@@ -686,25 +761,25 @@ hook.Add("PostPlayerDeath", "RoundEndCheck", function(ply)
 	end
 end)
 net.Receive("SendRounds", function(len, ply)
-	if (ply:IsAdmin() || ply:IsSuperAdmin()) && RoundManager:GetRoundState() == ROUND_STARTING_NEW_ROUND then
+	if (ply:IsAdmin() or ply:IsSuperAdmin()) and RoundManager:GetRoundState() == ROUND_STARTING_NEW_ROUND then
 		local Round = RoundManager:GetGoodRounds()[net.ReadString()]
 		if Round then
 			RoundManager:StartRound(Round)
-			for k, Play in ipairs(player.GetAll()) do
-				SendPopupMessage(Play, "NoticeForceRound", ply:Name(), ZPPhraseArg(Round.Name))
+			for k, Play in player.Iterator() do
+				ZP.SendPopupMessage(Play, "NoticeForceRound", ply:Name(), ZP.ZPPhraseArg(Round.Name))
 			end
 		else
-			SendPopupMessage(ply, "NoticeNotAllowed")
+			ZP.SendPopupMessage(ply, "NoticeNotAllowed")
 		end
 	else
-		SendPopupMessage(ply, "NoticeNotAllowed")
+		ZP.SendPopupMessage(ply, "NoticeNotAllowed")
 	end
 end)
 net.Receive("RequestRoundsMenu", function(len, ply)
-	if ply:IsAdmin() || ply:IsSuperAdmin() then
+	if ply:IsAdmin() or ply:IsSuperAdmin() then
 		RoundManager:OpenRoundsMenu(ply)
 	else
-		SendPopupMessage(ply, "NoticeNotAllowed")
+		ZP.SendPopupMessage(ply, "NoticeNotAllowed")
 	end
 end)
 
@@ -728,7 +803,8 @@ hook.Add("PlayerSpawn", "RestoreInventory", function(ply)
 		ply:StripWeapons()
 		ply:StripAmmo()
 
-		for _, item in ipairs(inv) do
+		for i = 1, #inv do
+			local item = inv[i]
 			local bNoAmmo = (item.class == "weapon_rpg")
 			local wep = ply:Give(item.class, bNoAmmo)
 			if IsValid(wep) then
@@ -742,7 +818,8 @@ hook.Add("PlayerSpawn", "RestoreInventory", function(ply)
 
 			local hasPrimary, hasSecondary, hasMelee = false, false, false
 
-			for _, item in ipairs(inv) do
+			for i = 1, #inv do
+				local item = inv[i]
 				local wepType = WeaponManager:GetTypeOfWeapon(item.class)
 				if wepType == WEAPON_PRIMARY   then hasPrimary   = true
 				elseif wepType == WEAPON_SECONDARY then hasSecondary = true
@@ -788,15 +865,7 @@ hook.Add("PlayerSpawn", "RestoreInventory", function(ply)
 				end
 			end
 
-			if not ply:IsBot() then
-				if not hasPrimary then
-					WeaponManager:OpenWeaponMenu(ply, WEAPON_PRIMARY)
-				elseif not hasSecondary then
-					WeaponManager:OpenWeaponMenu(ply, WEAPON_SECONDARY)
-				elseif not hasMelee then
-					WeaponManager:OpenWeaponMenu(ply, WEAPON_MELEE)
-				end
-			end
+			-- Weapon choice now lives on the TAB scoreboard.
 
 			timer.Simple(0.1, function()
 				if not IsValid(ply) then return end
@@ -819,10 +888,10 @@ hook.Add("PlayerSpawn", "RestoreInventory", function(ply)
 end)
 
 hook.Add("ZPPrePreparingRound", "ZPPrePreparingRoundWinnerClean", function()
-	for _, p in ipairs(player.GetAll()) do
-		p.ChosenPrimaryInRound = nil
-		p.ChosenSecondaryInRound = nil
-		p.ChosenMeleeInRound = nil
+	for _, p in player.Iterator() do
+		p:SetChosenPrimaryInRound(false)
+		p:SetChosenSecondaryInRound(false)
+		p:SetChosenMeleeInRound(false)
 	end
 	RoundManager.PlayersToReward = {}
 	RoundManager.PlayersToReward[TEAM_HUMANS] = {}
@@ -831,14 +900,16 @@ end)
 hook.Add("ZPEndRound", "ZPEndRoundWinnerReward", function(Reason)
 	if cvars.Bool("zp_should_winning_reward", true) then
 		if Reason == ZOMBIES_WIN then
-			for k, SteamID64 in pairs(RoundManager.PlayersToReward[TEAM_ZOMBIES]) do
+			for k = 1, #RoundManager.PlayersToReward[TEAM_ZOMBIES] do
+				local SteamID64 = RoundManager.PlayersToReward[TEAM_ZOMBIES][k]
 				local ply = RoundManager:ReturnValidPlayerToBeRewardedOrNil(SteamID64, TEAM_ZOMBIES)
 				if ply then
 					ply:GiveAmmoPacks(cvars.Number("zp_winning_reward_prize", 5))
 				end
 			end
 		elseif Reason == HUMANS_WIN then
-			for k, SteamID64 in pairs(RoundManager.PlayersToReward[TEAM_HUMANS]) do
+			for k = 1, #RoundManager.PlayersToReward[TEAM_HUMANS] do
+				local SteamID64 = RoundManager.PlayersToReward[TEAM_HUMANS][k]
 				local ply = RoundManager:ReturnValidPlayerToBeRewardedOrNil(SteamID64, TEAM_HUMANS)
 				if ply then
 					ply:GiveAmmoPacks(cvars.Number("zp_winning_reward_prize", 5))

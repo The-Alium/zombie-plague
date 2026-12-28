@@ -1,7 +1,10 @@
-InfectionManager = {}
 --Main function to infect a player, ZPInfectionEvent are called here
+local ZP = ZombiePlague
+local RoundManager = ZP.RoundManager
+local InfectionManager = ZP.InfectionManager
+
 function InfectionManager:Infect(Infected, Attacker)
-	if cvars.Bool("zp_ap_zombies", false) && Infected != Attacker then
+	if cvars.Bool("zp_ap_zombies", false) and Infected ~= Attacker then
 		Attacker:GiveAmmoPacks(cvars.Number("zp_ap_zombies_total", 1))
 	end
 
@@ -15,9 +18,9 @@ function InfectionManager:Infect(Infected, Attacker)
 	Infected:AddDeaths(1)
 	Attacker:AddPoints(cvars.Number("zp_point_points_per_infection", 10))
 
-	if !RoundManager:IsRealisticMod() then
-		for i, ply in ipairs(player.GetAll()) do
-			SendInfectionEvent(ply, Infected, Attacker)
+	if not RoundManager:IsRealisticMod() then
+		for i, ply in player.Iterator() do
+			ZP.SendInfectionEvent(ply, Infected, Attacker)
 		end
 	end
 
@@ -33,9 +36,9 @@ end
 function InfectionManager:Cure(Cured, Attacker)
 	Cured:Cure()
 	Attacker:AddFrags(1)
-	if !RoundManager:IsRealisticMod() then
-		for i, ply in ipairs(player.GetAll()) do
-			SendCureEvent(ply, Cured, Attacker)
+	if not RoundManager:IsRealisticMod() then
+		for i, ply in player.Iterator() do
+			ZP.SendCureEvent(ply, Cured, Attacker)
 		end
 	end
 

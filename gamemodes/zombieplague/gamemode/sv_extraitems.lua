@@ -1,11 +1,34 @@
-ExtraItemsManager = {ZombiesExtraItems = {}, HumansExtraItems = {}, PostRoundEvents = {}}
-ITEM_HUMAN = 0
-ITEM_ZOMBIE = 1
+local ZP = ZombiePlague
+local TEAM_HUMANS = ZP.TEAM_HUMANS
+local HUMANWIN_TIMEOUT = ZP.HUMANWIN_TIMEOUT
+local ROUND_PLAYING = ZP.ROUND_PLAYING
+local ITEM_ZOMBIE = ZP.ITEM_ZOMBIE
+local WARNING_MESSAGE = ZP.WARNING_MESSAGE
+local RoundManager = ZP.RoundManager
+local ExtraItemsManager = ZP.ExtraItemsManager
+local Utils = ZP.Utils
+local Commands = ZP.Commands
+
+do
+	local ExtraItemsManager = ZombiePlague.ExtraItemsManager
+	ExtraItemsManager.ZombiesExtraItems = ExtraItemsManager.ZombiesExtraItems or {}
+	ExtraItemsManager.HumansExtraItems = ExtraItemsManager.HumansExtraItems or {}
+	ExtraItemsManager.PostRoundEvents = ExtraItemsManager.PostRoundEvents or {}
+end
+function ExtraItemsManager:EnsureItems()
+	if #self.HumansExtraItems == 0 and #self.ZombiesExtraItems == 0 then
+		self:Search()
+	end
+end
 function ExtraItemsManager:Search()
+	self.ZombiesExtraItems = {}
+	self.HumansExtraItems = {}
 	local Files = Utils:RecursiveFileSearch("zombieplague/gamemode/extraitems", ".lua")
 	if Files then
-		for k, File in pairs(Files) do
-			ExtraItem = {}
+		for k = 1, #Files do
+			local File = Files[k]
+			ZP.ExtraItem = {}
+			local ExtraItem = ZP.ExtraItem
 			ExtraItem.Order = 100
 			function ExtraItem:CanBuy(ply)
 				return ply:Alive()
@@ -16,7 +39,7 @@ function ExtraItemsManager:Search()
 			include(File)
 
 			if ExtraItem:ShouldBeEnabled() then
-				if !ExtraItem.ID || !ExtraItem.Name || !ExtraItem.Price || !ExtraItem.OnBuy then
+				if not ExtraItem.ID or not ExtraItem.Name or not ExtraItem.Price or not ExtraItem.OnBuy then
 					Utils:Print(WARNING_MESSAGE, "Invalid Extra Item: '" .. File .. "'")
 				else
 					self:AddExtraItem(ExtraItem, ExtraItem.Type)
@@ -27,13 +50,14 @@ function ExtraItemsManager:Search()
 end
 function ExtraItemsManager:AddExtraItem(ExtraItem, Type)
 	if Type == ITEM_ZOMBIE then
-		table.insert(ExtraItemsManager.ZombiesExtraItems, ExtraItem)
+		ExtraItemsManager.ZombiesExtraItems[#ExtraItemsManager.ZombiesExtraItems + 1] = ExtraItem
 	else
-		table.insert(ExtraItemsManager.HumansExtraItems, ExtraItem)
+		ExtraItemsManager.HumansExtraItems[#ExtraItemsManager.HumansExtraItems + 1] = ExtraItem
 	end
 
 	if ExtraItem.BuySounds then
-		for k, BuySound in pairs(ExtraItem.BuySounds) do
+		for k = 1, #ExtraItem.BuySounds do
+			local BuySound = ExtraItem.BuySounds[k]
 			resource.AddFile("sound/" .. BuySound)
 		end
 	end
@@ -47,7 +71,8 @@ end
 function ExtraItemsManager:GetAvailableExtraItems(ply)
 	local ExtraItems = (ply:Team() == TEAM_HUMANS) and ExtraItemsManager.HumansExtraItems or ExtraItemsManager.ZombiesExtraItems
 	local PrettyItems = {}
-	for k, ExtraItem in pairs(ExtraItems) do
+	for k = 1, #ExtraItems do
+		local ExtraItem = ExtraItems[k]
 		if ExtraItem:CanBuy(ply) then
 			PrettyItems[ExtraItem.ID] = {
 				Description = ExtraItem.Name .. " - " .. ExtraItem.Price,
@@ -59,6 +84,7 @@ function ExtraItemsManager:GetAvailableExtraItems(ply)
 	return PrettyItems
 end
 function ExtraItemsManager:OpenExtraItemMenu(ply)
+	ExtraItemsManager:EnsureItems()
 	net.Start("OpenBackMenu")
 		net.WriteString("BuyExtraItem")
 		net.WriteTable(ExtraItemsManager:GetAvailableExtraItems(ply))
@@ -66,11 +92,12 @@ function ExtraItemsManager:OpenExtraItemMenu(ply)
 	net.Send(ply)
 end
 function ExtraItemsManager:AddRemoveFunction(RemoveFunction)
-	table.insert(ExtraItemsManager.PostRoundEvents, RemoveFunction)
+	ExtraItemsManager.PostRoundEvents[#ExtraItemsManager.PostRoundEvents + 1] = RemoveFunction
 end
 function ExtraItemsManager:GetItemById(Team, ID)
 	local ExtraItems = (Team == TEAM_HUMANS) and ExtraItemsManager.HumansExtraItems or ExtraItemsManager.ZombiesExtraItems
-	for k, ExtraItem in pairs(ExtraItems) do
+	for k = 1, #ExtraItems do
+		local ExtraItem = ExtraItems[k]
 		if ExtraItem.ID == ID then
 			return ExtraItem
 		end
@@ -84,7 +111,7 @@ function ExtraItemsManager:BuyItem(ply, ExtraItem)
 			if ply:GetAmmoPacks() >= ExtraItem.Price then
 				ExtraItem:OnBuy(ply)
 				if ExtraItem.RemoveFunction then
-					table.insert(ExtraItemsManager.PostRoundEvents, ExtraItem.RemoveFunction)
+					ExtraItemsManager.PostRoundEvents[#ExtraItemsManager.PostRoundEvents + 1] = ExtraItem.RemoveFunction
 				end
 				ply:EmitSound("items/gift_pickup.wav",75,100,1,CHAN_AUTO)
 				ply:TakeAmmoPacks(ExtraItem.Price)
@@ -107,22 +134,25 @@ function ExtraItemsManager:BuyItem(ply, ExtraItem)
 	end
 end
 net.Receive("BuyExtraItem", function(len, ply)
-	if !(ply:IsNemesis() || ply:IsSurvivor()) then
-		ExtraItemsManager:BuyItem(ply, ExtraItemsManager:GetItemById(ply:Team(), net.ReadString()))
+	local itemID = net.ReadString()
+	if not IsValid(ply) or not ply:Alive() then return end
+	if ply:Team() == TEAM_SPECTATOR then return end
+	if not (ply:IsNemesis() or ply:IsSurvivor()) then
+		ExtraItemsManager:BuyItem(ply, ExtraItemsManager:GetItemById(ply:Team(), itemID))
 	end
 end)
-hook.Add("ZPRoundEnd", "ZPExtraItemsRemove", function()
+hook.Add("ZPEndRound", "ZPExtraItemsRemove", function()
 	while(table.Count(ExtraItemsManager.PostRoundEvents) > 0) do
 		table.Remove(ExtraItemsManager.PostRoundEvents)()
 	end
 end)
 Commands:AddCommand("extraitem", "Open extra item menu.", function(ply, args)
-	if !(ply:IsNemesis() || ply:IsSurvivor()) then
+	if not (ply:IsNemesis() or ply:IsSurvivor()) then
 		ExtraItemsManager:OpenExtraItemMenu(ply)
 	end
 end)
 net.Receive("RequestExtraItemMenu", function(len, ply)
-	if !(ply:IsNemesis() || ply:IsSurvivor()) and ply:Alive() then
+	if not (ply:IsNemesis() or ply:IsSurvivor()) and ply:Alive() then
 		ExtraItemsManager:OpenExtraItemMenu(ply)
 	end
 end)

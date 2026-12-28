@@ -1,9 +1,19 @@
-Commands = {CommandList = {}}
+local ZP = ZombiePlague
+local Commands = ZP.Commands
+
+do
+	local init = {CommandList = {}}
+	local _zp_dst = ZombiePlague.Commands
+	for _zp_k, _zp_v in pairs(init) do
+		_zp_dst[_zp_k] = _zp_v
+	end
+end
 
 function Commands:AddCommand(Command, Description, Function, Help, Private, PermissionFunction)
-	if (type(Command) != "table") then Command = {Command} end
-	for k, Com in pairs(Command) do
-		if !Commands.CommandList[Com] then
+	if (type(Command) ~= "table") then Command = {Command} end
+	for k = 1, #Command do
+		local Com = Command[k]
+		if not Commands.CommandList[Com] then
 			Commands.CommandList[Com] = {
 				Description = Description,
 				Function = Function,
@@ -15,7 +25,7 @@ function Commands:AddCommand(Command, Description, Function, Help, Private, Perm
 	end
 end
 Commands:AddCommand("commands", "Print the server's commands.", function(ply, args)
-	SendColorMessage(ply, "CommandListPrinted", Color(255, 255, 0))
+	ZP.SendColorMessage(ply, "CommandListPrinted", Color(255, 255, 0))
 	local StringCommands = "--------------------------Commands--------------------------\n"
 	for k, v in pairs(Commands.CommandList) do
 		if v.Private then
@@ -26,7 +36,7 @@ Commands:AddCommand("commands", "Print the server's commands.", function(ply, ar
 			StringCommands = StringCommands .. k .. " - Description: " .. v.Description .. " - Sintax: /" .. k .. " " .. v.Help .. "\n"
 		end
 	end
-	SendConsoleMessage(ply, StringCommands .. "------------------------------------------------------------")
+	ZP.SendConsoleMessage(ply, StringCommands .. "------------------------------------------------------------")
 end)
 --[[ if BOT_MODE then
 	Commands:AddCommand("zp_bot", "Add a bot to the server", function(ply, args)
@@ -34,8 +44,8 @@ end)
 
 		timer.Create("bot", 1, 1, function()
 			local PlayersToPlay = RoundManager:GetPlayersToPlay()
-			for k, Bot in pairs(player.GetBots()) do
-				if !table.HasValue(PlayersToPlay, Bot) then
+			for k, Bot in player.Iterator() do
+				if Bot:IsBot() and not table.HasValue(PlayersToPlay, Bot) then
 					RoundManager:AddPlayerToPlay(Bot)
 				end
 			end
@@ -44,17 +54,17 @@ end)
 end ]]
 hook.Add("PlayerSay", "Commands", function(ply, txt)
 	local args = string.Explode(" ", string.lower(txt))
-	if string.sub(args[1], 1, 1) == "/" || string.sub(args[1], 1, 1) == "!" then
+	if string.sub(args[1], 1, 1) == "/" or string.sub(args[1], 1, 1) == "!" then
 		local Command = Commands.CommandList[string.sub(args[1], 2, string.len(args[1]))]
 		table.remove(args, 1)
 		if Command then
-			if args[1] == "help" || args[1] == "ajuda" then
-				SendColorMessage(ply, "CommandHelp", Color(255, 255, 0), Command.Help)
+			if args[1] == "help" or args[1] == "ajuda" then
+				ZP.SendColorMessage(ply, "CommandHelp", Color(255, 255, 0), Command.Help)
 			else
-				if(!Command.PermissionFunction || Command.PermissionFunction(ply)) then
+				if(not Command.PermissionFunction or Command.PermissionFunction(ply)) then
 					Command.Function(ply, args)
 				else
-					SendPopupMessage(ply, "CommandNotAccess")
+					ZP.SendPopupMessage(ply, "CommandNotAccess")
 				end
 			end
 			if Command.Private then

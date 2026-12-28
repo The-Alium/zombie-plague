@@ -1,5 +1,8 @@
 AddCSLuaFile()
 
+local CurTime = CurTime
+local IsValid = IsValid
+
 SWEP.Base = "weapon_ff_base"
 SWEP.PrintName			= "C4"
 SWEP.DrawAmmo 			= false
@@ -108,14 +111,14 @@ function SWEP:Think()
 	BaseClass.Think(self)
 
 	if SERVER then
-		if self:GetBombStatePlanting() != 0 then
-			if !ply:GetNW2Bool("BombPlanting", false) or hook.Run("DoBombPlant", ply, self) == false then
+		if self:GetBombStatePlanting() ~= 0 then
+			if not ply:GetNW2Bool("BombPlanting", false) or hook.Run("DoBombPlant", ply, self) == false then
 				self:SetBombStatePlanting(0)
 				self:SetBombStateTime(0)
 
 				self:SendWeaponAnim(ACT_VM_IDLE)
 
-				if ply:GetNW2Bool("BombPlanting", false) != false then
+				if ply:GetNW2Bool("BombPlanting", false) ~= false then
 					ply:SetNW2Bool("BombPlanting", false)
 				end
 
@@ -175,18 +178,20 @@ function SWEP:CreateBomb()
 	if IsValid(ply) then
 		local filter_tbl = {}
 
-		for _, v in ipairs(player.GetAll()) do
-			table.insert(filter_tbl, v)
+		for _, v in player.Iterator() do
+			filter_tbl[#filter_tbl + 1] = v
 		end
 
-		for _, v in ipairs(ents.FindByClass("prop_physics*")) do
-			table.insert(filter_tbl, v)
+		local FoundEnts = ents.FindByClass("prop_physics*")
+		for i = 1, #FoundEnts do
+			local v = FoundEnts[i]
+			filter_tbl[#filter_tbl + 1] = v
 		end
 
-		for _, v in ipairs(ents.GetAll()) do
-			if !v:IsWeapon() then continue end
+		for _, v in ents.Iterator() do
+			if not v:IsWeapon() then continue end
 
-			table.insert(filter_tbl, v)
+			filter_tbl[#filter_tbl + 1] = v
 		end
 
 		local trace = { }
@@ -219,7 +224,7 @@ function SWEP:CheckPlanting()
 	end
 
 	if hook.Run("DoBombPlant", ply, self) == false then return false end
-	if !ply:OnGround() then return false end
+	if not ply:OnGround() then return false end
 
 	return true
 end
@@ -234,14 +239,14 @@ function SWEP:PrimaryAttack()
 		return false
 	end
 
-	if !SERVER then return end
+	if not SERVER then return end
 
 	if self.Planting then
 		return
 	end
 	local curTime = CurTime()
 
-	if !self:CheckPlanting() then return end
+	if not self:CheckPlanting() then return end
 
 	self:SendWeaponAnim(ACT_VM_PRIMARYATTACK)
 
@@ -261,11 +266,11 @@ function SWEP:PrimaryAttack()
 	function(ply)
 		local wep = ply:GetActiveWeapon()
 
-		if !IsValid(wep) then
+		if not IsValid(wep) then
 			return false
 		end
 
-		if !wep.IsC4 then
+		if not wep.IsC4 then
 			return false
 		end
 
@@ -333,10 +338,10 @@ end)
 
 if SERVER then
 	concommand.Add("+bomb", function(ply)
-		if !ply:GetNW2Bool("BombPlanting", false) then
+		if not ply:GetNW2Bool("BombPlanting", false) then
 			ply.LastChangeWeaponC4 = ply.LastChangeWeaponC4 or 0
 
-			if CurTime() - ply.LastChangeWeaponC4 <= 0.3 and ply.LastChangeWeaponC4 != 0 then
+			if CurTime() - ply.LastChangeWeaponC4 <= 0.3 and ply.LastChangeWeaponC4 ~= 0 then
 				return
 			end
 

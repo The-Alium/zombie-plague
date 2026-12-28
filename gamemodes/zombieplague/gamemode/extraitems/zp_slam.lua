@@ -1,3 +1,8 @@
+local ZP = ZombiePlague
+local ExtraItem = ZP.ExtraItem
+local RoundManager = ZP.RoundManager
+local WeaponManager = ZP.WeaponManager
+
 ExtraItem.ID = "ZPSlam"
 ExtraItem.Name = "ExtraItemSlamName"
 ExtraItem.Price = 8
@@ -12,7 +17,7 @@ function ExtraItem:OnBuy(ply)
 end
 
 function ExtraItem:CanBuy(ply)
-	return RoundManager:IsPlayingRound() && !RoundManager:IsSpecialRound() && ply:Alive()
+	return RoundManager:IsPlayingRound() and not RoundManager:IsSpecialRound() and ply:Alive()
 end
 
 WeaponManager:AddWeaponMultiplier("npc_tripmine", 6)

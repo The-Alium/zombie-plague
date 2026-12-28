@@ -361,7 +361,8 @@ else
 
         if dev:GetInt() > 1 then
             if debug_mode == 3 or debug_mode == 1 then
-                for _, v in ipairs( hits_client ) do
+                for i = 1, #hits_client do
+                	local v = hits_client[i]
                     render.SetColorMaterial( )
                     render.DrawSphere( v.HitPos, 2, 5, 5, color_white )
 
@@ -370,7 +371,8 @@ else
             end
 
             if debug_mode == 3 or debug_mode == 2 then
-                for _, v in ipairs( hits_server ) do
+                for i = 1, #hits_server do
+                	local v = hits_server[i]
                     render.SetColorMaterial( )
                     render.DrawSphere( v.HitPos, 2, 5, 5, color_red )
 

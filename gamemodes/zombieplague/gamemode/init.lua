@@ -1,7 +1,17 @@
-BOT_MODE = true
+include("shared.lua")
+
+local ZP = ZombiePlague
+local RoundManager = ZP.RoundManager
+local WeaponManager = ZP.WeaponManager
+local ExtraItemsManager = ZP.ExtraItemsManager
+local ClassManager = ZP.ClassManager
+local MapManager = ZP.MapManager
+local PModelsManager = ZP.PModelsManager
+
+ZP.BOT_MODE = true
+local BOT_MODE = ZP.BOT_MODE
 resource.AddWorkshop("3830847704")
 
-include("shared.lua")
 include("sv_utils.lua")
 include("sv_commands.lua")
 include("sv_convar.lua")
@@ -45,24 +55,27 @@ AddCSLuaFile("cl_killfeed.lua")
 AddCSLuaFile("sh_frontfire.lua")
 AddCSLuaFile("cl_targetid.lua")
 AddCSLuaFile("cl_safe_killicons.lua")
-AddCSLuaFile("zombieplague/gamemode/vgui/vgui_keybinding.lua")
-AddCSLuaFile("zombieplague/gamemode/vgui/vgui_hudcustomizer.lua")
+AddCSLuaFile("vgui/vgui_keybinding.lua")
+AddCSLuaFile("vgui/vgui_hudcustomizer.lua")
 AddCSLuaFile("cl_motd.lua")
 
-function SafeTableRandom(Table)
-	local Result = table.Random(Table)
-	return Result
-end
 hook.Add("PlayerDisconnected", "ZombiePlagueDisconnect", function(ply)
 	RoundManager:RemovePlayerToPlay(ply)
 end)
-hook.Add("Initialize", "ServerReady", function()
+local function LoadZombiePlagueData()
 	ClassManager:SearchClasses()
 	RoundManager:SearchRounds()
 	WeaponManager:SearchWeapons()
 	ExtraItemsManager:Search()
 	MapManager:SearchConfigs()
 	PModelsManager:CheckAdditionalPMs()
+end
+
+hook.Add("Initialize", "ServerReady", LoadZombiePlagueData)
+hook.Add("InitPostEntity", "ZPEnsureData", function()
+	ClassManager:EnsureClasses()
+	WeaponManager:EnsureWeapons()
+	ExtraItemsManager:EnsureItems()
 end)
 net.Receive("RequestServerStatus", function(len, ply)
 

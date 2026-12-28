@@ -1,76 +1,78 @@
+local ZP = ZombiePlague
+
 AddCSLuaFile("cl_message.lua")
 local function WritePhrasePayload(PhraseID, Args)
 	net.WriteString(PhraseID or "")
 	net.WriteTable(Args or {})
 end
 
-function ZPPhraseArg(PhraseID)
+function ZP.ZPPhraseArg(PhraseID)
 	return {__phrase = PhraseID}
 end
 
-function BroadcastMessage(PhraseID, ...)
-	for i, ply in ipairs(player.GetAll()) do
-		SendColorMessage(ply, PhraseID, Color(255, 255, 255), ...)
+function ZP.BroadcastMessage(PhraseID, ...)
+	for i, ply in player.Iterator() do
+		ZP.SendColorMessage(ply, PhraseID, Color(255, 255, 255), ...)
 	end
 end
-function BroadcastColorMessage(PhraseID, Clr, Exclude, ...)
-	for i, ply in ipairs(player.GetAll()) do
-		if !Exclude || !table.HasValue(Exclude, ply) then
-			SendColorMessage(ply, PhraseID, Clr, ...)
+function ZP.BroadcastColorMessage(PhraseID, Clr, Exclude, ...)
+	for i, ply in player.Iterator() do
+		if not Exclude or not table.HasValue(Exclude, ply) then
+			ZP.SendColorMessage(ply, PhraseID, Clr, ...)
 		end
 	end
 end
-function BroadcastSound(SoundPath, Exclude)
-	for i, ply in ipairs(player.GetAll()) do
-		if !Exclude || !table.HasValue(Exclude, ply) then
-			SendSound(ply, SoundPath)
+function ZP.BroadcastSound(SoundPath, Exclude)
+	for i, ply in player.Iterator() do
+		if not Exclude or not table.HasValue(Exclude, ply) then
+			ZP.SendSound(ply, SoundPath)
 		end
 	end
 end
-function BroadcastNotifyMessage(PhraseID, time, Clr, ...)
-	for i, ply in ipairs(player.GetAll()) do
-		SendNotifyMessage(ply, PhraseID, time, Clr, ...)
+function ZP.BroadcastNotifyMessage(PhraseID, time, Clr, ...)
+	for i, ply in player.Iterator() do
+		ZP.SendNotifyMessage(ply, PhraseID, time, Clr, ...)
 	end
 end
-function SendMessage(ply, PhraseID, ...)
-	SendColorMessage(ply, PhraseID, Color(255, 255, 255), ...)
+function ZP.SendMessage(ply, PhraseID, ...)
+	ZP.SendColorMessage(ply, PhraseID, Color(255, 255, 255), ...)
 end
-function SendColorMessage(ply, PhraseID, Clr, ...)
+function ZP.SendColorMessage(ply, PhraseID, Clr, ...)
 	net.Start("SendMessage")
 		net.WriteColor(Clr)
 		WritePhrasePayload(PhraseID, {...})
 	net.Send(ply)
 end
-function SendConsoleMessage(ply, text)
+function ZP.SendConsoleMessage(ply, text)
 	net.Start("SendConsoleMessage")
 		net.WriteString(text)
 	net.Send(ply)
 end
-function SendPopupMessage(ply, PhraseID, ...)
+function ZP.SendPopupMessage(ply, PhraseID, ...)
 	net.Start("SendPopupMessage")
 		WritePhrasePayload(PhraseID, {...})
 	net.Send(ply)
 end
-function SendSound(ply, SoundPath)
+function ZP.SendSound(ply, SoundPath)
 	net.Start("SendSound")
 		net.WriteString(SoundPath)
 	net.Send(ply)
 end
-function SendNotifyMessage(ply, PhraseID, time, color, ...)
+function ZP.SendNotifyMessage(ply, PhraseID, time, color, ...)
 	net.Start("SendNotifyMessage")
 		net.WriteInt(time or 5, 8)
 		net.WriteColor(color)
 		WritePhrasePayload(PhraseID, {...})
 	net.Send(ply)
 end
-function SendInfectionEvent(ply, Infected, Attacker, isFirstZombie)
+function ZP.SendInfectionEvent(ply, Infected, Attacker, isFirstZombie)
 	net.Start("SendInfectionEvent")
 		net.WriteEntity(Infected)
 		net.WriteEntity(Attacker)
 		net.WriteBool(isFirstZombie or false)
 	net.Send(ply)
 end
-function SendCureEvent(ply, Cured, Attacker)
+function ZP.SendCureEvent(ply, Cured, Attacker)
 	net.Start("SendCureEvent")
 		net.WriteEntity(Cured)
 		net.WriteEntity(Attacker)

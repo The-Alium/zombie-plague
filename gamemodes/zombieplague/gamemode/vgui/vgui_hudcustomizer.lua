@@ -1,4 +1,16 @@
-HUDCustomizer = {
+local ZP = ZombiePlague
+local HUD_TOP = ZP.HUD_TOP
+local HUD_CENTER = ZP.HUD_CENTER
+local HUD_BOTTOM = ZP.HUD_BOTTOM
+local HUD_LEFT = ZP.HUD_LEFT
+local HUD_RIGHT = ZP.HUD_RIGHT
+local HudManager = ZP.HudManager
+local Dictionary = ZP.Dictionary
+local OptionMenu = ZP.OptionMenu
+local HUDCustomizer = ZP.HUDCustomizer
+
+do
+	local init = {
     Fonts = {
         "DebugFixed",
         "Default",
@@ -10,6 +22,11 @@ HUDCustomizer = {
         "TargetID"
     }
 }
+	local _zp_dst = ZombiePlague.HUDCustomizer
+	for _zp_k, _zp_v in pairs(init) do
+		_zp_dst[_zp_k] = _zp_v
+	end
+end
 function HUDCustomizer:CreateHUDCustomizerPanel(Parent, SelectedComponent, Border)
     local Width, Height = Parent:GetSize()
 	local HudCustomizerMenu = vgui.Create("DPanel")
@@ -165,7 +182,8 @@ function HUDCustomizer:CreateOtherOptionsTab(Width, Height, Border, SelectedComp
     DComboBoxFont:SetPos(0, Y)
     DComboBoxFont:SetValue(self.Fonts[1])
 
-    for k, Font in pairs(self.Fonts) do
+    for k = 1, #self.Fonts do
+    	local Font = self.Fonts[k]
         DComboBoxFont:AddChoice(Font, Font)
         
         if Font == Options.Font then
