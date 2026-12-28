@@ -10,7 +10,7 @@ SWEP.HoldType           = "ar2"
 SWEP.Spawnable              = true
 SWEP.Category           = "[FF] Counter-Strike: Source Weapons"
 SWEP.ViewModelStandartFlip      = true
-SWEP.ViewModelFOV = 70
+SWEP.ViewModelFOV = 90
 SWEP.KillfeedIcon               = "weapons/icons/famas_f1.png"
 
 SWEP.SoundTableAuto         = {
