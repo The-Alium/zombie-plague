@@ -9,10 +9,10 @@ ENT.Model = Model("models/weapons/w_eq_smokegrenade.mdl")
 ENT.DistanceScanPlayer = 70 ^ 2
 
 if SERVER then
-	function ENT:OnSpawn() 
-		self.MinExplode = CurTime() + 1
+	function ENT:OnSpawn()
+		self.MinExplode = CurTime() + 0.3
 
-		timer.Simple(8, function() 
+		timer.Simple(8, function()
 			if IsValid(self) then
 				self:Explode()
 			end
@@ -21,7 +21,7 @@ if SERVER then
 
 	local function inRangePlayer(self)
 		local pos = self:GetPos()
-		for _, v in player.Iterator() do 
+		for _, v in player.Iterator() do
 			if !v:Alive() then
 				continue
 			end
@@ -46,7 +46,7 @@ if SERVER then
 			end
 
 			if !self.Exloded and inRangePlayer(self) then
-				timer.Simple(0.1, function() 
+				timer.Simple(0.1, function()
 					if IsValid(self) then
 						self:Explode()
 					end
@@ -57,11 +57,11 @@ if SERVER then
 		end
 	end
 
-	function ENT:Think2() 
+	function ENT:Think2()
 		think(self)
 	end
 
-	function ENT:Touch2() 
+	function ENT:Touch2()
 		think(self)
 	end
 end
