@@ -407,15 +407,15 @@ function GM:PlayerUse(ply, ent)
 
 			local WeaponFromTable = WeaponManager:FindWeaponByWeaponId(wep, WepType)
 
-			if !istable(WeaponFromTable) or WeaponFromTable == nil then 
+			if !istable(WeaponFromTable) or WeaponFromTable == nil then
 				ply:Give(wep)
 				ply:SelectWeapon(wep)
-				return 
+				return
 			end
 
 			ply:GiveWeapon(WeaponFromTable)
 			ply:SelectWeapon(wep)
-			
+
 			local given_wep = ply:GetWeapon(wep)
 			if IsValid(given_wep) then
 				given_wep:SetClip1(0)
@@ -883,7 +883,6 @@ hook.Add("PlayerSwitchWeapon", "ZPWeaponPassiveAbilities", function(ply, oldWeap
 
 	ply:SetJumpPower(baseJumpPower + jumpBonus)
 	ply:SetWalkSpeed(baseSpeed + speedBonus)
-
 end)
 
 hook.Add("OnDamagedByExplosion", "ZPGrenadeIgnite", function(ply, dmgInfo)

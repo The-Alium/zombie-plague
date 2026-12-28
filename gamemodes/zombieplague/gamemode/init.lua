@@ -1,5 +1,5 @@
 BOT_MODE = true
-resource.AddWorkshop("3830847704")
+resource.AddWorkshop("3864994973")
 
 include("shared.lua")
 include("sv_utils.lua")
@@ -22,6 +22,7 @@ include("sv_bots.lua")
 include("sv_resource_killicons.lua")
 include("sv_PMmenu.lua")
 include("sv_taunts.lua")
+include("sv_other.lua")
 
 AddCSLuaFile("cl_taunts.lua")
 AddCSLuaFile("rndx.lua")

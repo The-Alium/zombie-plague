@@ -34,7 +34,7 @@ SWEP.MoveSpeedMult = 1
 SWEP.DelayShellDrop = 0.8
 SWEP.ShellAttachment = "2"
 
-SWEP.ViewModel			= Model("models/weapons/cstrike/c_snip_awp.mdl")
+SWEP.ViewModel			= Model("models/frontfire/weapons/cstrike/c_snip_awp.mdl")
 SWEP.WorldModel			= Model("models/weapons/w_snip_awp.mdl")
 SWEP.ViewModelOffsetPos = Vector(1.5, 2, 0)
 

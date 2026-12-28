@@ -56,12 +56,21 @@ function SendSound(ply, SoundPath)
 		net.WriteString(SoundPath)
 	net.Send(ply)
 end
+
+---@param ply? Player | Player[] | CRecipientFilter
+---@param PhraseID string
+---@param time number
+---@color Color
 function SendNotifyMessage(ply, PhraseID, time, color, ...)
 	net.Start("SendNotifyMessage")
 		net.WriteInt(time or 5, 8)
 		net.WriteColor(color)
 		WritePhrasePayload(PhraseID, {...})
-	net.Send(ply)
+	if ply ~= nil then
+		net.Send(ply)
+	else
+		net.Broadcast()
+	end
 end
 function SendInfectionEvent(ply, Infected, Attacker, isFirstZombie)
 	net.Start("SendInfectionEvent")

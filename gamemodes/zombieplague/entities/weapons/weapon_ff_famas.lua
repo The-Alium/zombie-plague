@@ -9,32 +9,30 @@ SWEP.AutoSwitchFrom         = true
 SWEP.HoldType           = "ar2"
 SWEP.Spawnable              = true
 SWEP.Category           = "[FF] Counter-Strike: Source Weapons"
-SWEP.ViewModelStandartFlip      = false
-SWEP.ViewModelFOV = 58
-SWEP.ViewModelOffsetPos = Vector(1, -2, -.5)
+SWEP.ViewModelStandartFlip      = true
+SWEP.ViewModelFOV = 70
 SWEP.KillfeedIcon               = "weapons/icons/famas_f1.png"
 
 SWEP.SoundTableAuto         = {
     {
-        time = 0.56864929199219,
-        song = {"Weapon_FAMAS.Clipout"},
+        time = 0.63338489457965,
+        song = {"Weapon_FAMAS.ClipOut"},
     },
 
     {
-        time = 1.5261993408203,
-        song = {"Weapon_FAMAS.Clipin"},
+        time = 1.4334368861746,
+        song = {"Weapon_FAMAS.ClipIn"},
     },
 
     {
-        time = 2.402587890625,
-        song = {"Weapon_FAMAS.Forearm"},
+        time = 2.0981047793757,
+        song = {"Weapon_FAMAS.ForeArm"},
     },
-
 }
 
 SWEP.MoveSpeedMult = 1
 
-SWEP.ViewModel          = Model("models/weapons/cstrike/c_rif_famas.mdl")
+SWEP.ViewModel          = Model("models/frontfire/weapons/cstrike/c_rif_famas.mdl")
 SWEP.WorldModel         = Model("models/weapons/w_rif_famas.mdl")
 
 SWEP.IconLetter = "t"

@@ -19,7 +19,7 @@ SWEP.HoldType			= "slam"
 SWEP.Spawnable				= true
 SWEP.AdminSpawnable			= true
 
-SWEP.ViewModel 				= Model("models/weapons/cstrike/c_c4.mdl")
+SWEP.ViewModel 				= Model("models/frontfire/weapons/cstrike/c_c4.mdl")
 SWEP.WorldModel 			= Model("models/weapons/w_c4.mdl")
 SWEP.UseHands				= true
 

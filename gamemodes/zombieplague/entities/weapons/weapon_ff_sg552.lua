@@ -11,29 +11,26 @@ SWEP.Spawnable              = true
 SWEP.Category           = "[FF] Counter-Strike: Source Weapons"
 SWEP.KillfeedIcon               = "weapons/icons/sg552.png"
 SWEP.SoundTableAuto         = {
-
     {
-        time = 0.39107020036317,
-        song = {"Weapon_SG552.Clipout"},
+        time = 0.45696779596619,
+        song = {"Weapon_SG552.ClipOut"},
     },
 
     {
-        time = 1.3085153016727,
-        song = {"Weapon_SG552.Clipin"},
+        time = 1.670536183985,
+        song = {"Weapon_SG552.ClipIn"},
     },
 
     {
-        time = 2.0653117012698,
-        song = {"Weapon_SG552.Boltpull"},
+        time = 2.4572616745718,
+        song = {"Weapon_SG552.BoltPull"},
     },
-
-
 }
 
-SWEP.ViewModelStandartFlip      = false
-SWEP.ViewModelFOV = 58
+SWEP.ViewModelStandartFlip      = true
+SWEP.ViewModelFOV = 75
 
-SWEP.ViewModel          = Model("models/weapons/cstrike/c_rif_sg552.mdl")
+SWEP.ViewModel          = Model("models/frontfire/weapons/cstrike/c_rif_sg552.mdl")
 SWEP.WorldModel         = Model("models/weapons/w_rif_sg552.mdl")
 
 SWEP.MoveSpeedMult = 1

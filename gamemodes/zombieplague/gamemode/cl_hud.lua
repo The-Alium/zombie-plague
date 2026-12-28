@@ -92,6 +92,66 @@ local function DrawAmmoIcon(x, y, w, h, col)
 	end
 end
 
+local grenade_end_seen = 0
+local grenade_start_local = 0
+
+---@param cx number
+---@param cy number
+---@param size number
+---@param col Color
+local function DrawGrenadeIcon( cx, cy, size, col )
+	local body_r = size * 0.2
+	local body_y = cy + size * 0.08
+
+	RNDX.DrawCircle( cx, body_y, body_r * 2, col )
+	RNDX.Draw( S( 2 ), cx - size * 0.08, body_y - body_r - size * 0.1, size * 0.16, size * 0.12, col )
+	RNDX.Draw( S( 2 ), cx + size * 0.06, body_y - body_r - size * 0.14, size * 0.06, size * 0.2, col )
+end
+
+---@param ply Player
+---@param col Color
+---@param hp_y number
+---@param margin number
+local function DrawGrenadeRespawn( ply, col, hp_y, margin )
+	local size = panelH
+	local bar_gap = S( 7 )
+	local total_h = size + bar_gap + barH
+	local x = ScrW_cache - margin - size
+	local y = hp_y - S( 10 ) - total_h
+	local cx = x + size / 2
+	local cy = y + size / 2
+
+	local end_time = ply:GetNW2Float( "zp.PushGrenadeRespawn", 0 )
+	local fraction = 0
+
+	if end_time > 0 then
+		if end_time ~= grenade_end_seen then
+			grenade_end_seen = end_time
+			grenade_start_local = CurTime()
+		end
+
+		local duration = end_time - grenade_start_local
+
+		if duration > 0 then
+			fraction = math.Clamp( ( CurTime() - grenade_start_local ) / duration, 0, 1 )
+		end
+	else
+		grenade_end_seen = 0
+	end
+
+	draw.RoundedBox( S( 6 ), x, y, size, size, COLOR_BG )
+
+	DrawGrenadeIcon( cx, cy, size, col )
+
+	local bar_y = y + size + bar_gap
+	draw.RoundedBox( S( 2 ), x, bar_y, size, barH, COLOR_BAR_BG )
+
+	local fill_w = math.max( 0, ( size - S( 15 ) ) * fraction )
+	if fill_w > 0 then
+		draw.RoundedBox( 0, x + S( 7 ), bar_y + S( 5 ), fill_w, fillH, col )
+	end
+end
+
 local textScaleMatrix = Matrix()
 
 local function DrawStatPanel(x, y, w, h, title, value, fraction, color, iconDrawFunc, hideBar)
@@ -364,17 +424,11 @@ hook.Add("HUDPaint", "HUDZombiePlague", function()
 	end
 
 	local realTimerValue = RoundManager:GetTimer() or 0
-	local diff = math.abs(realTimerValue - animTimerValue)
-	if diff > 1.0 then
-		local speed = math.max(10, diff * 2)
-		animTimerValue = math.Approach(animTimerValue, realTimerValue, FrameTime() * speed)
-	else
-		animTimerValue = realTimerValue
-	end
+	animTimerValue = realTimerValue
 
 	if IsOpenedMOTD then return end
 
-	if localPly:GetObserverMode() != 0 then
+	if localPly:GetObserverMode() ~= 0 then
 
 		local bandH = math.floor(ScrH_cache / 8)
 
@@ -465,6 +519,10 @@ hook.Add("HUDPaint", "HUDZombiePlague", function()
 			local ammoX = ScrW_cache - panelW - margin
 			DrawStatPanel(ammoX, hpY, panelW, panelH, "Ammo", ammoText, fraction, hudcolor, DrawAmmoIcon)
 		end
+	end
+
+	if ply:Team() == TEAM_ZOMBIES then
+		DrawGrenadeRespawn( ply, hudcolor, hpY, margin )
 	end
 
 	if animTimerValue > 0 then
@@ -617,6 +675,37 @@ function HudManager:CreateHudComponentInfo(XPos, YPos)
 		YPos = YPos
 	}
 end
+
+do
+	local CountDownSound = {
+	    "zombieplague_de/timer/one.wav",
+	    "zombieplague_de/timer/two.wav",
+	    "zombieplague_de/timer/three.wav",
+	    "zombieplague_de/timer/four.wav",
+	    "zombieplague_de/timer/five.wav",
+	    "zombieplague_de/timer/six.wav",
+	    "zombieplague_de/timer/seven.wav",
+	    "zombieplague_de/timer/eight.wav",
+	    "zombieplague_de/timer/nine.wav",
+	    "zombieplague_de/timer/ten.wav",
+	}
+	CountDownSound[ 20 ] = "zombieplague_de/timer/20secremain.wav"
+
+	local last_time_sound
+	hook.Add( "Tick", "zp.Tick", function()
+		if RoundManager:GetRoundState() == ROUND_CHOOSING_ZOMBIES then
+			local time = math.ceil( RoundManager:GetTimer() )
+			local snd = CountDownSound[ time ]
+
+			if snd ~= nil and time ~= last_time_sound then
+				surface.PlaySound( snd )
+
+				last_time_sound = time
+			end
+		end
+	end )
+end
+
 
 HudManager:LoadHudInformation()
 --[[ HudManager:CreateHudInfo("HUDZPSpectatingPlayer", function()

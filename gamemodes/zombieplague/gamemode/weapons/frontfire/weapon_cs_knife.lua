@@ -6,4 +6,4 @@ Weapon.Order = 3
 
 Weapon.Description = "KnifeDesc"
 
-Weapon.SpeedBonus = 35 -- in units
+Weapon.SpeedBonus = 10 -- in units

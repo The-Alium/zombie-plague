@@ -8,12 +8,11 @@ SWEP.AutoSwitchTo           = true
 SWEP.AutoSwitchFrom         = true
 SWEP.HoldType           = "ar2"
 SWEP.Spawnable              = true
-SWEP.ViewModel          = Model("models/weapons/cstrike/c_rif_m4a1.mdl")
+SWEP.ViewModel          = Model("models/frontfire/weapons/cstrike/c_rif_m4a1.mdl")
 SWEP.WorldModel         = Model("models/weapons/w_rif_m4a1.mdl")
-SWEP.ViewModelOffsetPos = Vector(0, -1, 0.5)
 SWEP.Category           = "[FF] Counter-Strike: Source Weapons"
-SWEP.ViewModelStandartFlip      = false
-SWEP.ViewModelFOV = 64
+SWEP.ViewModelStandartFlip      = true
+SWEP.ViewModelFOV = 75
 SWEP.KillfeedIcon               = "weapons/icons/m4a1.png"
 
 SWEP.IconLetter = "w"

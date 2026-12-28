@@ -31,7 +31,7 @@ SWEP.MoveSpeedMult = 1
 SWEP.DelayShellDrop = 0.5
 SWEP.ShellAttachment = "2"
 
-SWEP.ViewModel          = Model("models/weapons/cstrike/c_snip_scout.mdl")
+SWEP.ViewModel          = Model("models/frontfire/weapons/cstrike/c_snip_scout.mdl")
 SWEP.WorldModel         = Model("models/weapons/w_snip_scout.mdl")
 
 SWEP.IconLetter = "n"

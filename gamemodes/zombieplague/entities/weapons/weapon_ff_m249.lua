@@ -38,7 +38,7 @@ SWEP.SoundTableAuto 		= {
 	},
 }
 
-SWEP.ViewModel			= Model("models/weapons/cstrike/c_mach_m249para.mdl")
+SWEP.ViewModel			= Model("models/frontfire/weapons/cstrike/c_mach_m249para.mdl")
 SWEP.WorldModel			= Model("models/weapons/w_mach_m249para.mdl")
 
 SWEP.MoveSpeedMult = 1

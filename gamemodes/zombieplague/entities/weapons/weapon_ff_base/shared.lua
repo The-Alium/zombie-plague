@@ -124,7 +124,7 @@ SWEP.PrintName = "Frontfire base"
 SWEP.Author = "denomito"
 SWEP.Slot = 1
 SWEP.SlotPos = 0
-SWEP.ViewModelFOV = 65
+SWEP.ViewModelFOV = 85
 SWEP.ViewModelFlip = false
 SWEP.ViewModelStandartFlip = false
 SWEP.DrawAmmo = true
@@ -1382,7 +1382,7 @@ function SWEP:ShootEffects2( anim )
                 util.Effect( "CS_MuzzleFlash_X", data )
             else
                 util.Effect( "CS_MuzzleFlash", data )
-            end 
+            end
 
         end ]]
     end
@@ -1394,7 +1394,7 @@ function SWEP:FireAnimationEvent( pos, ang, event, options )
     -- CS Muzzle flashes
     if ( event == 5001 or event == 5011 or event == 5021 or event == 5031 and self:GetSilenced( )) then
         return true
-    end 
+    end
 
     if event == 20 then
         return true
@@ -2342,20 +2342,12 @@ if SERVER then
                 end
 
                 local distancemult = 1
-                if GetConVar("zp_dynamic_bullet_force"):GetBool() then
-                    local distance = dmginfo:GetReportedPosition():DistToSqr(dmginfo:GetDamagePosition())
-                    if distance <= 4096 then -- 64 * 64
-                        distancemult = 2
-                    elseif distance <= 65536 then --256 * 256
-                        distancemult = math.Remap(distance, 64*64, 256*256, 1.5, 1)
-                    elseif distance <= 4194304 then -- 2048 * 2048
-                        distancemult = math.Remap(distance, 256*256, 2048*2048, 1, 0.1)
-                    else
-                        distancemult = 0.1
-                    end
+
+                if not target:OnGround() then
+                    distancemult = distancemult * 4
                 end
 
-                local force = direction * forceMultiplier * distancemult * 0.7
+                local force = direction * forceMultiplier * distancemult * 0.1
 
                 if target:IsNemesis() then force = force / 2 end
 
@@ -2380,12 +2372,12 @@ if SERVER then
             if IsValid( inf ) and inf.IsFrontfireWep and isBullet then
                 if target.IsTeamFriend then
                     if not target:IsTeamFriend( attacker ) then
-                        target:SetNW2Float( "MoveSpeed", 0 )
-                        target:SetNW2Float( "MoveTime", CurTime( ) + 0 )
+                        target:SetNW2Float( "MoveSpeed", 0.4 )
+                        target:SetNW2Float( "MoveTime", CurTime( ) + 0.6 )
                     end
                 elseif target:Team( ) ~= attacker:Team( ) then
-                    target:SetNW2Float( "MoveSpeed", 0 )
-                    target:SetNW2Float( "MoveTime", CurTime( ) + 0 )
+                    target:SetNW2Float( "MoveSpeed", 0.4 )
+                    target:SetNW2Float( "MoveTime", CurTime( ) + 0.6 )
                 end
             end
         end

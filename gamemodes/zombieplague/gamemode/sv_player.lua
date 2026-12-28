@@ -8,7 +8,7 @@ function PLAYER:SetZombieClass(ZombieClass)
 	net.Broadcast()
 end
 function PLAYER:GetZombieClass()
-	if !self.ZombieClass then
+	if not self.ZombieClass then
 		self:SetZombieClass(ClassManager:GetZPClass("DefaultZombie", TEAM_ZOMBIES))
 	end
 	return self.ZombieClass
@@ -29,7 +29,7 @@ function PLAYER:SetHumanClass(HumanClass)
 	net.Broadcast()
 end
 function PLAYER:GetHumanClass()
-	if !self.HumanClass then
+	if not self.HumanClass then
 		self:SetHumanClass(ClassManager:GetZPClass("DefaultHuman", TEAM_HUMANS))
 	end
 	return self.HumanClass
@@ -123,7 +123,7 @@ function PLAYER:GiveZombieAllowedWeapon(Weap)
 end
 function PLAYER:AddZombieAllowedWeapon(Weap)
 	if not self.AllowedWeapons then
-		self.AllowedWeapons = {ZOMBIE_KNIFE, PUSH_GRENADE}
+		self.AllowedWeapons = {ZOMBIE_KNIFE, PUSH_GRENADE, PUSH_GRENADE_CONTACT}
 	end
 	if not table.HasValue(self.AllowedWeapons, Weap) then
 		table.insert(self.AllowedWeapons, Weap)
@@ -134,12 +134,12 @@ function PLAYER:SetZombieAllowedWeapons(AllowedWeapons)
 end
 function PLAYER:GetZombieAllowedWeapons()
 	if not self.AllowedWeapons then
-		self.AllowedWeapons = {ZOMBIE_KNIFE, PUSH_GRENADE}
+		self.AllowedWeapons = {ZOMBIE_KNIFE, PUSH_GRENADE, PUSH_GRENADE_CONTACT}
 	end
 	return self.AllowedWeapons
 end
 function PLAYER:ZombieCanUseWeapon(Weap)
-	if Weap == ZOMBIE_KNIFE or Weap == PUSH_GRENADE then
+	if Weap == ZOMBIE_KNIFE or Weap == PUSH_GRENADE or Weap == PUSH_GRENADE_CONTACT then
 		return true
 	end
 	for k, LocalWeap in pairs(self:GetZombieAllowedWeapons()) do
@@ -204,7 +204,7 @@ function PLAYER:ZombieMadness(ZombieMadnessTime)
 	end
 
 	timer.Create(ZombieMadnessIdentifier, .1, 0, function()
-		if !IsValid(self) then
+		if not IsValid(self) then
 			timer.Destroy(ZombieMadnessIdentifier)
 			return
 		end
@@ -245,14 +245,14 @@ function PLAYER:GetLastDamage()
 end
 function PLAYER:ShouldTakeFallDamage()
 	local FallDamage = cvars.Number("zp_falldamage",  0)
-	if FallDamage == FALL_DMG_NONE && !RoundManager:IsRealisticMod() then
+	if FallDamage == FALL_DMG_NONE and not RoundManager:IsRealisticMod() then
 		return false
 	end
-	if (self:IsZombie() && !self:GetZombieClass():FallFunction()) || (self:IsHuman() && !self:GetHumanClass():FallFunction()) then
+	if (self:IsZombie() and not self:GetZombieClass():FallFunction()) or (self:IsHuman() and not self:GetHumanClass():FallFunction()) then
 		return false
 	end
 
-	return (FallDamage == FALL_DMG_ALL) || (self:IsZombie() && FALL_DMG_ZOMBIES) || (self:IsHuman() && FALL_DMG_HUMANS)
+	return (FallDamage == FALL_DMG_ALL) or (self:IsZombie() and FALL_DMG_ZOMBIES) or (self:IsHuman() and FALL_DMG_HUMANS)
 end
 function PLAYER:AddTotalDamage(TotalDamage)
 	local DamageToAP = cvars.Number("zp_ap_damage", 500)
@@ -321,7 +321,7 @@ function PLAYER:SetAmmoPacks(AmmoPacks, NotSave)
 	net.Broadcast() --not sure why everyone need to know that your ap was changed
 	--net.Send(self)
 
-	if !NotSave && Bank.ShouldSaveAmmoPacks then
+	if not NotSave and Bank.ShouldSaveAmmoPacks then
 		Bank:SetPlayerAmmoPacks(self, AmmoPacks)
 	end
 end
@@ -416,17 +416,17 @@ end
 function PLAYER:SetNightvision(Nightvision)
 	self.Nightvision = Nightvision
 
-	if self:Alive() && self:IsHuman() then
+	if self:Alive() and self:IsHuman() then
 		if RoundManager:IsRealisticMod() then
 			if Nightvision then
 				self:EmitSound(NIGHTVISION_ON_SOUND, 75, 100, 0.25)
-			elseif !self:NightvisionIsOn() then
+			elseif not self:NightvisionIsOn() then
 				self:EmitSound(NIGHTVISION_OFF_SOUND, 75, 100, 0.25)
 			end
 		else
 			if Nightvision then
 				SendSound(self, NIGHTVISION_ON_SOUND)
-			elseif !self:NightvisionIsOn() then
+			elseif not self:NightvisionIsOn() then
 				SendSound(self, NIGHTVISION_OFF_SOUND)
 			end
 		end
@@ -446,7 +446,7 @@ end
 function PLAYER:SetPrimaryWeapon(PrimaryWeapon)
 	self.PrimaryWeapon = PrimaryWeapon
 	if PrimaryWeapon then
-		if !self:GetPrimaryWeaponGiven() then
+		if not self:GetPrimaryWeaponGiven() then
 			self:GiveWeapon(PrimaryWeapon)
 			self:SetPrimaryWeaponGiven(true)
 		end
@@ -495,7 +495,7 @@ end
 function PLAYER:SetSecondaryWeapon(SecondaryWeapon)
 	self.SecondaryWeapon = SecondaryWeapon
 	if SecondaryWeapon then
-		if !self:GetSecondaryWeaponGiven() then
+		if not self:GetSecondaryWeaponGiven() then
 			self:GiveWeapon(SecondaryWeapon)
 			self:SetSecondaryWeaponGiven(true)
 		end
@@ -519,7 +519,7 @@ end
 function PLAYER:SetMeleeWeapon(MeleeWeapon)
 	self.MeleeWeapon = MeleeWeapon
 	if MeleeWeapon then
-		if !self:GetMeleeWeaponGiven() then
+		if not self:GetMeleeWeaponGiven() then
 			self:GiveWeapon(MeleeWeapon)
 			self:SetMeleeWeaponGiven(true)
 		end
@@ -601,7 +601,7 @@ function PLAYER:Infect(SilentInfection)
 	self:SetBreath(ZombieClass.Breath)
 	self:SetJumpPower(ZombieClass.JumpPower)
 	self:SetDamageAmplifier(ZombieClass.DamageAmplifier)
-	self:SetFootstep((RoundManager:IsRealisticMod() || cvars.Bool("zp_zombie_footstep", false)) && ZombieClass.Footstep)
+	self:SetFootstep((RoundManager:IsRealisticMod() or cvars.Bool("zp_zombie_footstep", false)) and ZombieClass.Footstep)
 	if self:FlashlightIsOn() then
 		self:Flashlight(false)
 	end
@@ -618,7 +618,7 @@ function PLAYER:Infect(SilentInfection)
 
 	ZombieClass:WeaponGive(self)
 
-	if(!SilentInfection) then
+	if(not SilentInfection) then
 		self:EmitSound(SafeTableRandom(InfectionSounds))
 	end
 
@@ -704,7 +704,7 @@ function PLAYER:MakeHuman()
 
 	self.FirstZombie = false -- i think this wont resets and somebody can get addition hp, lame sanity check
 
-	if !self:IsBot() then
+	if not self:IsBot() then
 		local HasOpenChooseMenu = false
 		if self:GetPrimaryWeapon() then
 			self:GiveWeapon(self:GetPrimaryWeapon())
@@ -718,7 +718,7 @@ function PLAYER:MakeHuman()
 		if self:GetSecondaryWeapon() then
 			self:GiveWeapon(self:GetSecondaryWeapon())
 			self:SetSecondaryWeaponGiven(true)
-		elseif !HasOpenChooseMenu then
+		elseif not HasOpenChooseMenu then
 			WeaponManager:OpenWeaponMenu(self, WEAPON_SECONDARY)
 
 			HasOpenChooseMenu = true
@@ -726,7 +726,7 @@ function PLAYER:MakeHuman()
 		if self:GetMeleeWeapon() then
 			self:GiveWeapon(self:GetMeleeWeapon())
 			self:SetMeleeWeaponGiven(true)
-		elseif !HasOpenChooseMenu then
+		elseif not HasOpenChooseMenu then
 			WeaponManager:OpenWeaponMenu(self, WEAPON_MELEE)
 		end
 
@@ -780,13 +780,13 @@ function PLAYER:MakeNemesis()
 		self:SetHealth(NemesisClass.Health)
 		self:SetMaxHealth(NemesisClass.Health)
 	end
-	if !cvars.Bool("zp_nemesis_earn", false) then
+	if not cvars.Bool("zp_nemesis_earn", false) then
 		self:SetWalkSpeed(NemesisClass.Speed)
 		self:SetRunSpeed(NemesisClass.RunSpeed)
 		self:SetCrouchedWalkSpeed(NemesisClass.CrouchedSpeed)
 		self:SetAuxGravity(NemesisClass.Gravity)
 	end
-	if !cvars.Bool("zp_nemesis_override_player_mode", false) then
+	if not cvars.Bool("zp_nemesis_override_player_mode", false) then
 		self:SetModel(NemesisClass.PlayerModel)
 		self:SetupHands()
 		for _, v in ipairs(player.GetAll()) do
@@ -820,13 +820,13 @@ function PLAYER:MakeSurvivor()
 	else
 		self:SetHealth(SurvivorClass.Health)
 	end
-	if !cvars.Bool("zp_survivor_earn", false) then
+	if not cvars.Bool("zp_survivor_earn", false) then
 		self:SetWalkSpeed(SurvivorClass.Speed)
 		self:SetRunSpeed(SurvivorClass.RunSpeed)
 		self:SetCrouchedWalkSpeed(SurvivorClass.CrouchedSpeed)
 		self:SetAuxGravity(SurvivorClass.Gravity)
 	end
-	if !cvars.Bool("zp_survivor_override_player_mode", false) then
+	if not cvars.Bool("zp_survivor_override_player_mode", false) then
 		self:SetModel(SurvivorClass.PlayerModel)
 		self:SetupHands()
 		for _, v in ipairs(player.GetAll()) do
@@ -846,7 +846,7 @@ function PLAYER:MakeSurvivor()
 	end
 
     local Weap = self:GetWeapon("weapon_ff_m249")
-    if !IsValid(Weap) then
+    if not IsValid(Weap) then
         local WeaponTable = WeaponManager:FindWeaponByWeaponId("weapon_ff_m249", WEAPON_PRIMARY)
         if WeaponTable then
             self:GiveWeapon(WeaponTable)
@@ -908,7 +908,7 @@ end
 -------------------------EmitSound--------------------------
 function PLAYER:ZPEmitSound(SoundPath, DelayTime, Force)
 	if SoundPath then
-		if self:ZPCanEmitSound() || Force then
+		if self:ZPCanEmitSound() or Force then
 			self.ZPEmit = CurTime() + DelayTime
 			self:EmitSound(SoundPath)
 		end
@@ -922,7 +922,7 @@ end
 function PLAYER:SetLight(Light)
 	net.Start("SendLight")
 		net.WriteString(PlayerManager:GetPlayerID(self))
-		net.WriteBool(!!Light)
+		net.WriteBool(not not Light)
 		if Light then
 			net.WriteColor(Light)
 		end
@@ -937,7 +937,7 @@ end
 function PLAYER:SetScreenFilter(ScreenFilter)
 	net.Start("SendScreenFilter")
 		net.WriteString(PlayerManager:GetPlayerID(self))
-		net.WriteBool(!!ScreenFilter)
+		net.WriteBool(not not ScreenFilter)
 		if ScreenFilter then
 			net.WriteColor(ScreenFilter)
 		end
@@ -985,3 +985,11 @@ util.AddNetworkString("SendBreath")
 util.AddNetworkString("SendMaxBreath")
 util.AddNetworkString("SendScreenFilter")
 util.AddNetworkString("SendPoints")
+
+timer.Create( "zp.SlowTick", 0.5, 0, function()
+	hook.Run( "zp.SlowTick" )
+
+	for _, pl in player.Iterator() do
+		hook.Run( "zp.SlowTickPlayer", pl )
+	end
+end )

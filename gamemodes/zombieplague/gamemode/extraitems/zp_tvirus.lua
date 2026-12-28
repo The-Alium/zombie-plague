@@ -1,6 +1,6 @@
 ExtraItem.ID = "ZPTVirus"
 ExtraItem.Name = "ExtraItemTVirusName"
-ExtraItem.Price = 15
+ExtraItem.Price = 25
 ExtraItem.Order = 10
 function ExtraItem:OnBuy(ply)
 	if RoundManager:GetRoundState() == ROUND_PLAYING then

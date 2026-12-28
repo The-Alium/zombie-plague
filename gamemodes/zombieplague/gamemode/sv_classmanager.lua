@@ -67,13 +67,13 @@ function ClassManager:NewHumanClass()
 		MaxHealth = 100,
 		Armor = 0,
 		PModel = Model"models/player/gasmask.mdl",
-		Speed = 215,
+		Speed = 250,
 		RunSpeed = 100,
-		CrouchSpeed = 0.3,
+		CrouchSpeed = 1,
 		Gravity = 1,
 		Battery = 100,
 		Breath = 100,
-		JumpPower = 200,
+		JumpPower = 250,
 		Footstep = true,
 		DamageAmplifier = 1,
 		FallFunction = function()return true end,
@@ -86,13 +86,13 @@ function ClassManager:NewZombieClass()
 		Description = "ZombieDefaultClassDescription",
 		MaxHealth = 2000,
 		PModel = Model"models/player/zombie_classic.mdl",
-		Speed = 250,
+		Speed = 270,
 		RunSpeed = 100,
-		CrouchSpeed = 0.3,
+		CrouchSpeed = 1,
 		Gravity = 1,
 		Breath = 100,
 		Footstep = true,
-		JumpPower = 220,
+		JumpPower = 250,
 		DamageAmplifier = 1,
 		FallFunction = function()return true end,
 		ShouldBeEnabled = function()return true end,
@@ -101,6 +101,7 @@ function ClassManager:NewZombieClass()
 	function ZombieClass:WeaponGive(ply)
 		ply:Give(ZOMBIE_KNIFE)
 		ply:Give(PUSH_GRENADE)
+		ply:Give(PUSH_GRENADE_CONTACT)
 		--ply:SelectWeapon(ZOMBIE_KNIFE)
 --[[ 		timer.Simple(0, function()
 			if IsValid(ply) then

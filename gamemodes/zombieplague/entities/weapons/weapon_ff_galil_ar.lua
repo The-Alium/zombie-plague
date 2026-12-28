@@ -9,34 +9,31 @@ SWEP.AutoSwitchFrom         = true
 SWEP.HoldType           = "ar2"
 SWEP.Spawnable              = true
 SWEP.Category           = "[FF] Counter-Strike: Source Weapons"
-SWEP.ViewModelStandartFlip = false
-SWEP.ViewModelFOV = 64
+SWEP.ViewModelStandartFlip = true
+SWEP.ViewModelFOV = 70
 SWEP.ViewModelOffsetPos = Vector(0, -1, -0.5)
 SWEP.KillfeedIcon               = "weapons/icons/galil.png"
 
 SWEP.SoundTableAuto         = {
-
     {
-        time = 0.3834028004203,
-        song = {"Weapon_Galil.Clipout"},
+        time = 0.43670649523847,
+        song = {"Weapon_Galil.ClipOut"},
     },
 
     {
-        time = 1.3096664005425,
-        song = {"Weapon_Galil.Clipin"},
+        time = 1.672483082395,
+        song = {"Weapon_Galil.ClipIn"},
     },
 
     {
-        time = 2.1681227008812,
-        song = {"Weapon_Galil.Boltpull"},
+        time = 2.0858639790677,
+        song = {"Weapon_Galil.BoltPull"},
     },
-
-
 }
 
 SWEP.MoveSpeedMult = 1
 
-SWEP.ViewModel          = Model("models/weapons/cstrike/c_rif_galil.mdl")
+SWEP.ViewModel          = Model("models/frontfire/weapons/cstrike/c_rif_galil.mdl")
 SWEP.WorldModel         = Model("models/weapons/w_rif_galil.mdl")
 
 SWEP.IconLetter = "v"

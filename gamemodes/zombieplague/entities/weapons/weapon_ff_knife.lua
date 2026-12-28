@@ -23,7 +23,7 @@ SWEP.HoldType           = "knife"
 SWEP.Spawnable              = true
 SWEP.AdminSpawnable         = true
 
-SWEP.ViewModel              = Model("models/weapons/cstrike/c_knife_t.mdl")
+SWEP.ViewModel              = Model("models/frontfire/weapons/cstrike/c_knife_t.mdl")
 SWEP.WorldModel             = Model("models/weapons/w_knife_t.mdl")
 SWEP.UseHands               = true
 

@@ -5,7 +5,7 @@
 	"maps"		"^zm_|^zs_"
 	"menusystem"	"1"
 	"category"      "pvp"
-	"workshopid"    "3830847704"
+	"workshopid"    "3864994973"
 
 	"settings"
 	{
@@ -27,10 +27,10 @@
 
 		3
 		{
-			"name"		"zp_infection_delay"
+			"name"		"zpde_infection_delay"
 			"text"		"#zp_infection_delay_cvar"
 			"type"		"Numeric"
-			"default"	"15"
+			"default"	"25"
 		}
 
 		4

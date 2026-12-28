@@ -30,7 +30,7 @@ SWEP.SoundTableAuto         = {
 
 SWEP.MoveSpeedMult = 1
 
-SWEP.ViewModel          = Model("models/weapons/cstrike/c_rif_ak47.mdl")
+SWEP.ViewModel          = Model("models/frontfire/weapons/cstrike/c_rif_ak47.mdl")
 SWEP.WorldModel         = Model("models/weapons/w_rif_ak47.mdl")
 
 SWEP.IconLetter = "b"

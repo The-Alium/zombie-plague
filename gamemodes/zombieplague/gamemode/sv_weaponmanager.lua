@@ -13,7 +13,7 @@ NATIVE_WEAPONS = {
 
 WeaponManager = {PrimaryWeapons = {}, SecondaryWeapons = {}, MeleeWeapons = {}, WeaponsMultiplier = {}, ServerWeapons = NATIVE_WEAPONS}
 function WeaponManager:ApplyAmmoLogic(ply, wep)
-	if !IsValid(wep) then return end
+	if not IsValid(wep) then return end
 	if wep:GetClass() == "weapon_rpg" then return end
 	if cvars.Bool("zp_infiniteammo", 1) then
 		if wep:GetMaxClip1() and wep:GetMaxClip1() > 0 then
@@ -41,12 +41,12 @@ function WeaponManager:SearchWeapons()
 
 			include(File)
 
-			if !Weapon.PrettyName then
-				Utils:Print(WARNING_MESSAGE, "Cannot load: '" .. File .. "', unknown 'Pretty Name'!")
-			elseif !Weapon.WeaponID then
-				Utils:Print(WARNING_MESSAGE, "Cannot load: '" .. File .. "', unknown 'WeaponID'!")
-			elseif !WeaponManager:IsValidWeaponType(Weapon.WeaponType) then
-				Utils:Print(WARNING_MESSAGE, "Cannot load: '" .. File .. "', Invalid weapon type!")
+			if not Weapon.PrettyName then
+				Utils:Print(WARNING_MESSAGE, "Cannot load: '" .. File .. "', unknown 'Pretty Name'not ")
+			elseif not Weapon.WeaponID then
+				Utils:Print(WARNING_MESSAGE, "Cannot load: '" .. File .. "', unknown 'WeaponID'not ")
+			elseif not WeaponManager:IsValidWeaponType(Weapon.WeaponType) then
+				Utils:Print(WARNING_MESSAGE, "Cannot load: '" .. File .. "', Invalid weapon typenot ")
 			elseif WeaponManager:ServerHasWeapon(Weapon.WeaponID) && Weapon:ShouldBeEnabled() then
 				self:AddWeapon(Weapon, Weapon.WeaponType)
 			end
@@ -91,14 +91,14 @@ function WeaponManager:CreateNewWeapon()
 		if ply:Team() == TEAM_SPECTATOR then return end
 		local Weap = ply:GetWeapon(self.WeaponID)
 
-    	if !IsValid(Weap) then
+    	if not IsValid(Weap) then
     	    Weap = ply:Give(self.WeaponID)
     	end
 		WeaponManager:ApplyAmmoLogic(ply, Weap)
 		--giving player a addition frag here
-		if self.WeaponType == WEAPON_MELEE and !ply:GetMeleeWeaponGiven() then
+		if self.WeaponType == WEAPON_MELEE and not ply:GetMeleeWeaponGiven() then
 			local frag = ply:GetWeapon("weapon_frag")
-			if !IsValid(frag) then
+			if not IsValid(frag) then
 				ply:Give("weapon_frag")
 				if ply:GetAmmoPacks() >= 75 then
 					ply:GiveAmmo(2,"Grenade",true)
@@ -258,14 +258,14 @@ function WeaponManager:OpenWeaponMenu(ply, WeaponType)
 end
 function WeaponManager:IsWeaponTypeSet(ply, WeaponType)
 	if WeaponType == WEAPON_PRIMARY then
-		return !!ply:GetPrimaryWeapon()
+		return not not ply:GetPrimaryWeapon()
 	end
 
 	if WeaponType == WEAPON_SECONDARY then
-		return !!ply:GetSecondaryWeapon()
+		return not not ply:GetSecondaryWeapon()
 	end
 
-	return !!ply:GetMeleeWeapon()
+	return not not ply:GetMeleeWeapon()
 end
 function WeaponManager:GetWeaponNetworkString(WeaponType)
 	if WeaponType == WEAPON_PRIMARY then
@@ -347,7 +347,7 @@ net.Receive("SendPrimaryWeapon", function(len, ply)
 
 	if ShouldSaveWeapon then
 		ply:SetPrimaryWeapon(Weapon)
-	elseif !ply:GetPrimaryWeaponGiven() then
+	elseif not ply:GetPrimaryWeaponGiven() then
 		ply:GiveWeapon(Weapon)
 		ply:SetPrimaryWeaponGiven(true)
 		ply.ChosenPrimaryInRound = true
@@ -361,13 +361,13 @@ net.Receive("SendPrimaryWeapon", function(len, ply)
 		ply.ChosenPrimaryInRound = true
 	end
 
-	if !ShouldSaveWeapon then
+	if not ShouldSaveWeapon then
 		ply:SetPrimaryWeapon(nil)
 	end
 
-	if !ply:GetSecondaryWeaponGiven() then
+	if not ply:GetSecondaryWeaponGiven() then
 		WeaponManager:OpenWeaponMenu(ply, WEAPON_SECONDARY)
-	elseif !ply:GetMeleeWeaponGiven() then
+	elseif not ply:GetMeleeWeaponGiven() then
 		WeaponManager:OpenWeaponMenu(ply, WEAPON_MELEE)
 	end
 end)
@@ -383,7 +383,7 @@ net.Receive("SendSecondaryWeapon", function(len, ply)
 
 	if ShouldSaveWeapon then
 		ply:SetSecondaryWeapon(Weapon)
-	elseif !ply:GetSecondaryWeaponGiven() then
+	elseif not ply:GetSecondaryWeaponGiven() then
 		ply:GiveWeapon(Weapon)
 		ply:SetSecondaryWeaponGiven(true)
 		ply.ChosenSecondaryInRound = true
@@ -397,13 +397,13 @@ net.Receive("SendSecondaryWeapon", function(len, ply)
 		ply.ChosenSecondaryInRound = true
 	end
 
-	if !ShouldSaveWeapon then
+	if not ShouldSaveWeapon then
 		ply:SetSecondaryWeapon(nil)
 	end
 
-	if !ply:GetPrimaryWeaponGiven() then
+	if not ply:GetPrimaryWeaponGiven() then
 		WeaponManager:OpenWeaponMenu(ply, WEAPON_PRIMARY)
-	elseif !ply:GetMeleeWeaponGiven() then
+	elseif not ply:GetMeleeWeaponGiven() then
 		WeaponManager:OpenWeaponMenu(ply, WEAPON_MELEE)
 	end
 end)
@@ -419,7 +419,7 @@ net.Receive("SendMeleeWeapon", function(len, ply)
 
 	if ShouldSaveWeapon then
 		ply:SetMeleeWeapon(Weapon)
-	elseif !ply:GetMeleeWeaponGiven() then
+	elseif not ply:GetMeleeWeaponGiven() then
 		ply:GiveWeapon(Weapon)
 		ply:SetMeleeWeaponGiven(true)
 		ply.ChosenMeleeInRound = true
@@ -433,13 +433,13 @@ net.Receive("SendMeleeWeapon", function(len, ply)
 		ply.ChosenMeleeInRound = true
 	end
 
-	if !ShouldSaveWeapon then
+	if not ShouldSaveWeapon then
 		ply:SetMeleeWeapon(nil)
 	end
 
-	if !ply:GetPrimaryWeaponGiven() then
+	if not ply:GetPrimaryWeaponGiven() then
 		WeaponManager:OpenWeaponMenu(ply, WEAPON_PRIMARY)
-	elseif !ply:GetSecondaryWeaponGiven() then
+	elseif not ply:GetSecondaryWeaponGiven() then
 		WeaponManager:OpenWeaponMenu(ply, WEAPON_SECONDARY)
 	end
 end)
