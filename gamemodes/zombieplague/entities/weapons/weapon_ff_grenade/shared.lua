@@ -396,11 +396,11 @@ function SWEP:OnRemove( )
                 local slot3 = ply:GetWeaponInSlot( 2 )
 
                 if IsValid( slot1 ) then
-                    ply:SelectWeapon( slot1:GetClass( ))
+                    ply:SelectWeapon( slot1:GetClass( ) )
                 elseif IsValid( slot2 ) then
-                    ply:SelectWeapon( slot2:GetClass( ))
+                    ply:SelectWeapon( slot2:GetClass( ) )
                 elseif IsValid( slot3 ) then
-                    ply:SelectWeapon( slot3:GetClass( ))
+                    ply:SelectWeapon( slot3:GetClass( ) )
                 end
             end
         else

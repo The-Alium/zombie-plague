@@ -1,12 +1,44 @@
 local PLAYER = FindMetaTable("Player")
 assert( PLAYER, "no PLAYER" )
 
+local SelectWeapon = CLIENT and input.SelectWeapon or PLAYER.SetActiveWeapon
+local SelectWeaponClass = PLAYER.SelectWeapon
+local HasWeapon = PLAYER.HasWeapon
+
 function PLAYER:IsHuman()
 	return self:Team() == TEAM_HUMANS
 end
 function PLAYER:IsZombie()
 	return self:Team() == TEAM_ZOMBIES
 end
+
+function PLAYER:LastWeapon( )
+    if self == nil then
+        return
+    end
+
+    local wepClass = self.prev_wep
+    if wepClass then
+        if SERVER then
+            if HasWeapon( self, wepClass ) then
+                SelectWeaponClass( self, wepClass )
+            end
+        else
+            local wep = self:GetWeapon( wepClass )
+            if IsValid( wep ) then
+                SelectWeapon( wep )
+            end
+        end
+    end
+end
+
+hook.Add( "PlayerSwitchWeapon", "Weapons", function( ply, oldwep )
+    if IsValid( oldwep ) then
+        ply.prev_wep = oldwep:GetClass( )
+    end
+
+    return false
+end )
 
 do
 	local bit_band = bit.band
