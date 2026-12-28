@@ -382,29 +382,37 @@ function SWEP:Reload( )
     return false
 end
 
-function SWEP:OnRemove( )
-    if SERVER and IsValid( self:GetOwner( )) and self:GetOwner( ):Alive( ) then
-        local ply = self:GetOwner( )
+local function GetWeaponInSlot(ply, slot)
+    for _, wep in pairs(ply:GetWeapons()) do
+        if IsValid(wep) and wep:GetSlot() == slot then
+            return wep
+        end
+    end
+end
+
+function SWEP:OnRemove()
+    if SERVER and IsValid(self:GetOwner()) and self:GetOwner():Alive() then
+        local ply = self:GetOwner()
 
         if ply.LastWeapon then
-            local oldwep = ply:GetActiveWeapon( )
-            ply:LastWeapon( )
+            local oldwep = ply:GetActiveWeapon()
+            ply:LastWeapon()
 
-            if ply:GetActiveWeapon( ) == oldwep then
-                local slot1 = ply:GetWeaponInSlot( 0 )
-                local slot2 = ply:GetWeaponInSlot( 1 )
-                local slot3 = ply:GetWeaponInSlot( 2 )
+            if ply:GetActiveWeapon() == oldwep then
+                local slot1 = GetWeaponInSlot(ply, 0)
+                local slot2 = GetWeaponInSlot(ply, 1)
+                local slot3 = GetWeaponInSlot(ply, 2)
 
-                if IsValid( slot1 ) then
-                    ply:SelectWeapon( slot1:GetClass( ) )
-                elseif IsValid( slot2 ) then
-                    ply:SelectWeapon( slot2:GetClass( ) )
-                elseif IsValid( slot3 ) then
-                    ply:SelectWeapon( slot3:GetClass( ) )
+                if IsValid(slot1) then
+                    ply:SelectWeapon(slot1:GetClass())
+                elseif IsValid(slot2) then
+                    ply:SelectWeapon(slot2:GetClass())
+                elseif IsValid(slot3) then
+                    ply:SelectWeapon(slot3:GetClass())
                 end
             end
         else
-            ply:ConCommand( "lastinv" )
+            ply:ConCommand("lastinv")
         end
     end
 end
