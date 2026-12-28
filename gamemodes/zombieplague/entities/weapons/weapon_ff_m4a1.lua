@@ -12,7 +12,7 @@ SWEP.ViewModel          = Model("models/frontfire/weapons/cstrike/c_rif_m4a1.mdl
 SWEP.WorldModel         = Model("models/weapons/w_rif_m4a1.mdl")
 SWEP.Category           = "[FF] Counter-Strike: Source Weapons"
 SWEP.ViewModelStandartFlip      = true
-SWEP.ViewModelFOV = 75
+SWEP.ViewModelFOV = 90
 SWEP.KillfeedIcon               = "weapons/icons/m4a1.png"
 
 SWEP.IconLetter = "w"
