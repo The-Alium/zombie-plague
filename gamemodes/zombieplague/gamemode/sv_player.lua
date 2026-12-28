@@ -1,995 +1,994 @@
-local PLAYER = FindMetaTable("Player")
+local PLAYER = FindMetaTable( "Player" )
 
-function PLAYER:SetZombieClass(ZombieClass)
-	self.ZombieClass = ZombieClass
-	net.Start("SendZombieClass")
-		net.WriteString(PlayerManager:GetPlayerID(self))
-		net.WriteString(ZombieClass.Name)
-	net.Broadcast()
+function PLAYER:SetZombieClass( ZombieClass )
+    self.ZombieClass = ZombieClass
+    net.Start( "SendZombieClass" )
+    net.WriteString( PlayerManager:GetPlayerID( self ))
+    net.WriteString( ZombieClass.Name )
+    net.Broadcast( )
 end
-function PLAYER:GetZombieClass()
-	if not self.ZombieClass then
-		self:SetZombieClass(ClassManager:GetZPClass("DefaultZombie", TEAM_ZOMBIES))
-	end
-	return self.ZombieClass
+function PLAYER:GetZombieClass( )
+    if not self.ZombieClass then
+        self:SetZombieClass( ClassManager:GetZPClass( "DefaultZombie", TEAM_ZOMBIES ))
+    end
+    return self.ZombieClass
 end
-function PLAYER:SetNextZombieClass(NextZombieClass)
-	self.NextZombieClass = NextZombieClass
+function PLAYER:SetNextZombieClass( NextZombieClass )
+    self.NextZombieClass = NextZombieClass
 end
-function PLAYER:GetNextZombieClass()
-	local NextZombieClass = self.NextZombieClass
-	self.NextZombieClass = nil
-	return NextZombieClass
+function PLAYER:GetNextZombieClass( )
+    local NextZombieClass = self.NextZombieClass
+    self.NextZombieClass = nil
+    return NextZombieClass
 end
-function PLAYER:SetHumanClass(HumanClass)
-	self.HumanClass = HumanClass
-	net.Start("SendHumanClass")
-		net.WriteString(PlayerManager:GetPlayerID(self))
-		net.WriteString(HumanClass.Name)
-	net.Broadcast()
+function PLAYER:SetHumanClass( HumanClass )
+    self.HumanClass = HumanClass
+    net.Start( "SendHumanClass" )
+    net.WriteString( PlayerManager:GetPlayerID( self ))
+    net.WriteString( HumanClass.Name )
+    net.Broadcast( )
 end
-function PLAYER:GetHumanClass()
-	if not self.HumanClass then
-		self:SetHumanClass(ClassManager:GetZPClass("DefaultHuman", TEAM_HUMANS))
-	end
-	return self.HumanClass
+function PLAYER:GetHumanClass( )
+    if not self.HumanClass then
+        self:SetHumanClass( ClassManager:GetZPClass( "DefaultHuman", TEAM_HUMANS ))
+    end
+    return self.HumanClass
 end
-function PLAYER:SetNextHumanClass(NextHumanClass)
-	self.NextHumanClass = NextHumanClass
+function PLAYER:SetNextHumanClass( NextHumanClass )
+    self.NextHumanClass = NextHumanClass
 end
-function PLAYER:GetNextHumanClass()
-	local NextHumanClass = self.NextHumanClass
-	self.NextHumanClass = nil
-	return NextHumanClass
+function PLAYER:GetNextHumanClass( )
+    local NextHumanClass = self.NextHumanClass
+    self.NextHumanClass = nil
+    return NextHumanClass
 end
-function PLAYER:GetZPClass()
-	if self:IsZombie() then
-		return self:GetZombieClass()
-	else
-		return self:GetHumanClass()
-	end
-end
-
-function PLAYER:SetAbilityPower(AbilityPower)
-	self.AbilityPower = AbilityPower
-	net.Start("SendAbilityPower")
-		net.WriteString(PlayerManager:GetPlayerID(self))
-		net.WriteInt(AbilityPower, 16)
-	net.Broadcast()
-end
-function PLAYER:GetAbilityPower()
-	return self.AbilityPower or -1
-end
-function PLAYER:DrainAbilityPower(Power)
-	local AbilityPower = self.AbilityPower - Power
-	if AbilityPower <= 0 then
-		AbilityPower = 0
-
-		hook.Call("PlayerAbilityPowerOver" .. self:SteamID64(), GAMEMODE)
-	end
-
-	self:SetAbilityPower(AbilityPower)
-	self:AddRechargeOnAbilityPower(1)
-end
-function PLAYER:AddRechargeOnAbilityPower(Amount)
-	local RechargeAbilityPower = "RechargeAbilityPower" .. self:SteamID64()
-	hook.Add("SecondTickManager", RechargeAbilityPower, function()
-		self:AddAbilityPower(Amount)
-	end)
-
-	local EventName = "ZPResetAbilityEvent" .. self:SteamID64()
-	hook.Add(EventName, RechargeAbilityPower, function()
-		hook.Remove("SecondTickManager", RechargeAbilityPower)
-		hook.Remove(EventName, RechargeAbilityPower)
-	end)
-end
-function PLAYER:AddAbilityPower(Power)
-	local AbilityPower = self.AbilityPower + Power
-	if AbilityPower >= self:GetMaxAbilityPower() then
-		AbilityPower = self:GetMaxAbilityPower()
-
-		hook.Remove("SecondTickManager", "RechargeAbilityPower" .. self:SteamID64())
-	end
-
-	self:SetAbilityPower(AbilityPower)
+function PLAYER:GetZPClass( )
+    if self:IsZombie( ) then
+        return self:GetZombieClass( )
+    else
+        return self:GetHumanClass( )
+    end
 end
 
-function PLAYER:SetMaxAbilityPower(MaxAbilityPower)
-	self.MaxAbilityPower = MaxAbilityPower
-	net.Start("SendMaxAbilityPower")
-		net.WriteString(PlayerManager:GetPlayerID(self))
-		net.WriteInt(MaxAbilityPower, 16)
-	net.Broadcast()
+function PLAYER:SetAbilityPower( AbilityPower )
+    self.AbilityPower = AbilityPower
+    net.Start( "SendAbilityPower" )
+    net.WriteString( PlayerManager:GetPlayerID( self ))
+    net.WriteInt( AbilityPower, 16 )
+    net.Broadcast( )
 end
-function PLAYER:GetMaxAbilityPower()
-	return self.MaxAbilityPower or -1
+function PLAYER:GetAbilityPower( )
+    return self.AbilityPower or - 1
+end
+function PLAYER:DrainAbilityPower( Power )
+    local AbilityPower = self.AbilityPower - Power
+    if AbilityPower <= 0 then
+        AbilityPower = 0
+
+        hook.Call( "PlayerAbilityPowerOver" .. self:SteamID64( ), GAMEMODE )
+    end
+
+    self:SetAbilityPower( AbilityPower )
+    self:AddRechargeOnAbilityPower( 1 )
+end
+function PLAYER:AddRechargeOnAbilityPower( Amount )
+    local RechargeAbilityPower = "RechargeAbilityPower" .. self:SteamID64( )
+    hook.Add( "SecondTickManager", RechargeAbilityPower, function( )
+        self:AddAbilityPower( Amount )
+    end )
+
+    local EventName = "ZPResetAbilityEvent" .. self:SteamID64( )
+    hook.Add( EventName, RechargeAbilityPower, function( )
+        hook.Remove( "SecondTickManager", RechargeAbilityPower )
+        hook.Remove( EventName, RechargeAbilityPower )
+    end )
+end
+function PLAYER:AddAbilityPower( Power )
+    local AbilityPower = self.AbilityPower + Power
+    if AbilityPower >= self:GetMaxAbilityPower( ) then
+        AbilityPower = self:GetMaxAbilityPower( )
+
+        hook.Remove( "SecondTickManager", "RechargeAbilityPower" .. self:SteamID64( ))
+    end
+
+    self:SetAbilityPower( AbilityPower )
 end
 
-function PLAYER:SetAbilityTimer(TimerName, Seconds, TimerAction)
-	local TimerNameWithSteamID64 = TimerName .. self:SteamID64()
-	timer.Create(TimerNameWithSteamID64, Seconds, 1, TimerAction)
-
-	local EventName = "ZPResetAbilityEvent" .. self:SteamID64()
-	hook.Add(EventName, TimerNameWithSteamID64, function()
-		timer.Destroy(TimerNameWithSteamID64)
-		hook.Remove(EventName, TimerNameWithSteamID64)
-	end)
+function PLAYER:SetMaxAbilityPower( MaxAbilityPower )
+    self.MaxAbilityPower = MaxAbilityPower
+    net.Start( "SendMaxAbilityPower" )
+    net.WriteString( PlayerManager:GetPlayerID( self ))
+    net.WriteInt( MaxAbilityPower, 16 )
+    net.Broadcast( )
+end
+function PLAYER:GetMaxAbilityPower( )
+    return self.MaxAbilityPower or - 1
 end
 
-function PLAYER:GiveZombieAllowedWeapon(Weap)
-	self:AddZombieAllowedWeapon(Weap)
-	self:Give(Weap)
-	self:SelectWeapon(Weap)
+function PLAYER:SetAbilityTimer( TimerName, Seconds, TimerAction )
+    local TimerNameWithSteamID64 = TimerName .. self:SteamID64( )
+    timer.Create( TimerNameWithSteamID64, Seconds, 1, TimerAction )
+
+    local EventName = "ZPResetAbilityEvent" .. self:SteamID64( )
+    hook.Add( EventName, TimerNameWithSteamID64, function( )
+        timer.Remove( TimerNameWithSteamID64 )
+        hook.Remove( EventName, TimerNameWithSteamID64 )
+    end )
 end
-function PLAYER:AddZombieAllowedWeapon(Weap)
-	if not self.AllowedWeapons then
-		self.AllowedWeapons = {ZOMBIE_KNIFE, PUSH_GRENADE, PUSH_GRENADE_CONTACT}
-	end
-	if not table.HasValue(self.AllowedWeapons, Weap) then
-		table.insert(self.AllowedWeapons, Weap)
-	end
+
+function PLAYER:GiveZombieAllowedWeapon( Weap )
+    self:AddZombieAllowedWeapon( Weap )
+    self:Give( Weap )
+    self:SelectWeapon( Weap )
 end
-function PLAYER:SetZombieAllowedWeapons(AllowedWeapons)
-	self.AllowedWeapons = AllowedWeapons
+function PLAYER:AddZombieAllowedWeapon( Weap )
+    if not self.AllowedWeapons then
+        self.AllowedWeapons = { ZOMBIE_KNIFE, PUSH_GRENADE, PUSH_GRENADE_CONTACT }
+    end
+    if not table.HasValue( self.AllowedWeapons, Weap ) then
+        table.insert( self.AllowedWeapons, Weap )
+    end
 end
-function PLAYER:GetZombieAllowedWeapons()
-	if not self.AllowedWeapons then
-		self.AllowedWeapons = {ZOMBIE_KNIFE, PUSH_GRENADE, PUSH_GRENADE_CONTACT}
-	end
-	return self.AllowedWeapons
+function PLAYER:SetZombieAllowedWeapons( AllowedWeapons )
+    self.AllowedWeapons = AllowedWeapons
 end
-function PLAYER:ZombieCanUseWeapon(Weap)
-	if Weap == ZOMBIE_KNIFE or Weap == PUSH_GRENADE or Weap == PUSH_GRENADE_CONTACT then
-		return true
-	end
-	for k, LocalWeap in pairs(self:GetZombieAllowedWeapons()) do
-		if LocalWeap == Weap then
-			return true
-		end
-	end
-	return false
+function PLAYER:GetZombieAllowedWeapons( )
+    if not self.AllowedWeapons then
+        self.AllowedWeapons = { ZOMBIE_KNIFE, PUSH_GRENADE, PUSH_GRENADE_CONTACT }
+    end
+    return self.AllowedWeapons
 end
-function PLAYER:RemoveZombieAllowedWeapon(Weapon)
-	self:StripWeapon(Weapon)
-	table.RemoveByValue(self:GetZombieAllowedWeapons(), Weapon)
+function PLAYER:ZombieCanUseWeapon( Weap )
+    if Weap == ZOMBIE_KNIFE or Weap == PUSH_GRENADE or Weap == PUSH_GRENADE_CONTACT then
+        return true
+    end
+    for k, LocalWeap in pairs( self:GetZombieAllowedWeapons( )) do
+        if LocalWeap == Weap then
+            return true
+        end
+    end
+    return false
 end
-function PLAYER:ResetZombieAllowedWeapons()
-	self:SetZombieAllowedWeapons({ZOMBIE_KNIFE})
+function PLAYER:RemoveZombieAllowedWeapon( Weapon )
+    self:StripWeapon( Weapon )
+    table.RemoveByValue( self:GetZombieAllowedWeapons( ), Weapon )
 end
-function PLAYER:SetFootstep(Footstep)
-	self.Footstep = Footstep
-	net.Start("SendFoostep")
-		net.WriteString(PlayerManager:GetPlayerID(self))
-		net.WriteBool(Footstep)
-	net.Broadcast()
+function PLAYER:ResetZombieAllowedWeapons( )
+    self:SetZombieAllowedWeapons({ ZOMBIE_KNIFE })
 end
-function PLAYER:GetFootstep()
-	return self.Footstep
+function PLAYER:SetFootstep( Footstep )
+    self.Footstep = Footstep
+    net.Start( "SendFoostep" )
+    net.WriteString( PlayerManager:GetPlayerID( self ))
+    net.WriteBool( Footstep )
+    net.Broadcast( )
 end
-function PLAYER:ZombieMadness(ZombieMadnessTime)
-	local ZombieMadnessIdentifier = "ZPZombieMadness" .. self:SteamID64()
-	local ZombieMadnessDuration = ZombieMadnessTime or 5
+function PLAYER:GetFootstep( )
+    return self.Footstep
+end
+function PLAYER:ZombieMadness( ZombieMadnessTime )
+    local ZombieMadnessIdentifier = "ZPZombieMadness" .. self:SteamID64( )
+    local ZombieMadnessDuration = ZombieMadnessTime or 5
 
-	if timer.Exists(ZombieMadnessIdentifier) then
-		ZombieMadnessDuration = ZombieMadnessDuration + timer.TimeLeft(ZombieMadnessIdentifier)
-		timer.Destroy(ZombieMadnessIdentifier)
-	else
-		if timer.Exists("ZPfragslow" .. self:SteamID64()) then
-			local ZPClass = self:GetZPClass()
-			local baseSpeed = (ZPClass and ZPClass.Speed) or 260
-			self.OldWalkSpeed = baseSpeed
-			self.OldRunSpeed = self:GetRunSpeed()
-		else
-			self.OldWalkSpeed = self:GetWalkSpeed()
-			self.OldRunSpeed = self:GetRunSpeed()
-		end
-	end
+    if timer.Exists( ZombieMadnessIdentifier ) then
+        ZombieMadnessDuration = ZombieMadnessDuration + timer.TimeLeft( ZombieMadnessIdentifier )
+        timer.Remove( ZombieMadnessIdentifier )
+    else
+        if timer.Exists( "ZPfragslow" .. self:SteamID64( )) then
+            local ZPClass = self:GetZPClass( )
+            local baseSpeed = ( ZPClass and ZPClass.Speed ) or 260
+            self.OldWalkSpeed = baseSpeed
+            self.OldRunSpeed = self:GetRunSpeed( )
+        else
+            self.OldWalkSpeed = self:GetWalkSpeed( )
+            self.OldRunSpeed = self:GetRunSpeed( )
+        end
+    end
 
-	local stopZM = CurTime() + ZombieMadnessDuration
+    local stopZM = CurTime( ) + ZombieMadnessDuration
 
-	self:SetLight(Color(255, 0, 0))
-	self:ZPEmitSound(SafeTableRandom(ZombieMadnessSounds), 5, true)
-	self:SetWalkSpeed(200)
-	self:SetRunSpeed(200)
+    self:SetLight( Color( 255, 0, 0 ))
+    self:ZPEmitSound( SafeTableRandom( ZombieMadnessSounds ), 5, true )
+    self:SetWalkSpeed( 200 )
+    self:SetRunSpeed( 200 )
 
-	local function EndZombieMadness()
-		timer.Destroy(ZombieMadnessIdentifier)
-		if IsValid(self) then
-			self:SetLight(nil)
-			if not timer.Exists("ZPfragslow" .. self:SteamID64()) then
-				self:SetWalkSpeed(self.OldWalkSpeed)
-			end
-			self:SetRunSpeed(self.OldRunSpeed)
-		end
-	end
+    local function EndZombieMadness( )
+        timer.Remove( ZombieMadnessIdentifier )
+        if IsValid( self ) then
+            self:SetLight( nil )
+            if not timer.Exists( "ZPfragslow" .. self:SteamID64( )) then
+                self:SetWalkSpeed( self.OldWalkSpeed )
+            end
+            self:SetRunSpeed( self.OldRunSpeed )
+        end
+    end
 
-	timer.Create(ZombieMadnessIdentifier, .1, 0, function()
-		if not IsValid(self) then
-			timer.Destroy(ZombieMadnessIdentifier)
-			return
-		end
+    timer.Create( ZombieMadnessIdentifier, .1, 0, function( )
+        if not IsValid( self ) then
+            timer.Remove( ZombieMadnessIdentifier )
+            return
+        end
 
-		if RoundManager:GetRoundState() == ROUND_STARTING_NEW_ROUND then
-			EndZombieMadness()
-			self:SetHealth(self:GetMaxHealth())
-			return
-		end
+        if RoundManager:GetRoundState( ) == ROUND_STARTING_NEW_ROUND then
+            EndZombieMadness( )
+            self:SetHealth( self:GetMaxHealth( ))
+            return
+        end
 
-		if CurTime() > stopZM then
-			EndZombieMadness()
-			return
-		end
+        if CurTime( ) > stopZM then
+            EndZombieMadness( )
+            return
+        end
 
-		local curhealth = self:Health()
-		local maxhealth = self:GetMaxHealth()
+        local curhealth = self:Health( )
+        local maxhealth = self:GetMaxHealth( )
 
-		if curhealth < maxhealth then
-			self:SetHealth(curhealth + 24)
-		elseif curhealth < maxhealth * 1.5 then
-			local smalleraddition = math.floor(12 * maxhealth / curhealth)
-			self:SetHealth(curhealth + smalleraddition)
-		end
-	end)
+        if curhealth < maxhealth then
+            self:SetHealth( curhealth + 24 )
+        elseif curhealth < maxhealth * 1.5 then
+            local smalleraddition = math.floor( 12 * maxhealth / curhealth )
+            self:SetHealth( curhealth + smalleraddition )
+        end
+    end )
 
-	return ZombieMadnessIdentifier
+    return ZombieMadnessIdentifier
 end
 ---------------------------Damage---------------------------
-function PLAYER:TakeLastDamage()
-	self:SetLastDamage(CurTime())
+function PLAYER:TakeLastDamage( )
+    self:SetLastDamage( CurTime( ))
 end
-function PLAYER:SetLastDamage(LastDamage)
-	self.LastDamage = LastDamage
+function PLAYER:SetLastDamage( LastDamage )
+    self.LastDamage = LastDamage
 end
-function PLAYER:GetLastDamage()
-	return self.LastDamage or 0
+function PLAYER:GetLastDamage( )
+    return self.LastDamage or 0
 end
-function PLAYER:ShouldTakeFallDamage()
-	local FallDamage = cvars.Number("zp_falldamage",  0)
-	if FallDamage == FALL_DMG_NONE and not RoundManager:IsRealisticMod() then
-		return false
-	end
-	if (self:IsZombie() and not self:GetZombieClass():FallFunction()) or (self:IsHuman() and not self:GetHumanClass():FallFunction()) then
-		return false
-	end
+function PLAYER:ShouldTakeFallDamage( )
+    local FallDamage = cvars.Number( "zp_falldamage", 0 )
+    if FallDamage == FALL_DMG_NONE and not RoundManager:IsRealisticMod( ) then
+        return false
+    end
+    if ( self:IsZombie( ) and not self:GetZombieClass( ):FallFunction( )) or ( self:IsHuman( ) and not self:GetHumanClass( ):FallFunction( )) then
+        return false
+    end
 
-	return (FallDamage == FALL_DMG_ALL) or (self:IsZombie() and FALL_DMG_ZOMBIES) or (self:IsHuman() and FALL_DMG_HUMANS)
+    return ( FallDamage == FALL_DMG_ALL ) or ( self:IsZombie( ) and FALL_DMG_ZOMBIES ) or ( self:IsHuman( ) and FALL_DMG_HUMANS )
 end
-function PLAYER:AddTotalDamage(TotalDamage)
-	local DamageToAP = cvars.Number("zp_ap_damage", 500)
+function PLAYER:AddTotalDamage( TotalDamage )
+    local DamageToAP = cvars.Number( "zp_ap_damage", 500 )
 
-	if(DamageToAP > 0) then
-		local ExcedingAPTotalDamage = (self:GetTotalDamage() % DamageToAP) + TotalDamage
-		local AmmoPacks = math.floor(ExcedingAPTotalDamage / DamageToAP)
-		if AmmoPacks > 0 then
-			self:GiveAmmoPacks(AmmoPacks)
-		end
-	end
+    if( DamageToAP > 0 ) then
+        local ExcedingAPTotalDamage = ( self:GetTotalDamage( ) % DamageToAP ) + TotalDamage
+        local AmmoPacks = math.floor( ExcedingAPTotalDamage / DamageToAP )
+        if AmmoPacks > 0 then
+            self:GiveAmmoPacks( AmmoPacks )
+        end
+    end
 
-	local DamageToPoints = cvars.Number("zp_point_damage_amount_to_point", 750)
+    local DamageToPoints = cvars.Number( "zp_point_damage_amount_to_point", 750 )
 
-	if(DamageToPoints > 0) then
-		local ExcedingPointsTotalDamage = (self:GetTotalDamage() % DamageToPoints) + TotalDamage
-		local Points = math.floor(ExcedingPointsTotalDamage / DamageToPoints)
-		if Points > 0 then
-			self:AddPoints(Points * cvars.Number("zp_point_amount_received", 5))
-		end
-	end
+    if( DamageToPoints > 0 ) then
+        local ExcedingPointsTotalDamage = ( self:GetTotalDamage( ) % DamageToPoints ) + TotalDamage
+        local Points = math.floor( ExcedingPointsTotalDamage / DamageToPoints )
+        if Points > 0 then
+            self:AddPoints( Points * cvars.Number( "zp_point_amount_received", 5 ))
+        end
+    end
 
-	self:SetTotalDamage(self:GetTotalDamage() + TotalDamage)
+    self:SetTotalDamage( self:GetTotalDamage( ) + TotalDamage )
 end
-function PLAYER:SetTotalDamage(TotalDamage)
-	self.ZPTotalDamage = TotalDamage
+function PLAYER:SetTotalDamage( TotalDamage )
+    self.ZPTotalDamage = TotalDamage
 end
-function PLAYER:GetTotalDamage()
-	return self.ZPTotalDamage or 0
+function PLAYER:GetTotalDamage( )
+    return self.ZPTotalDamage or 0
 end
-function PLAYER:TakeArmorDamage(Dmg)
-	if self:Armor() > 0 then
-		local Armor = self:Armor() - Dmg
-		if Armor < 0 then
-			Armor = 0
-			if cvars.Bool("zp_realistic_mode", false) then
-				self:SetArmor(Armor)
-				return (Armor * -1)
-			end
-		end
-		self:SetArmor(Armor)
-		return 0
-	end
-	return Dmg
+function PLAYER:TakeArmorDamage( Dmg )
+    if self:Armor( ) > 0 then
+        local Armor = self:Armor( ) - Dmg
+        if Armor < 0 then
+            Armor = 0
+            if cvars.Bool( "zp_realistic_mode", false ) then
+                self:SetArmor( Armor )
+                return ( Armor * -1 )
+            end
+        end
+        self:SetArmor( Armor )
+        return 0
+    end
+    return Dmg
 end
 ---------------------------Damage---------------------------
-function PLAYER:SetTalking(Talking)
-	self.Talking = Talking
+function PLAYER:SetTalking( Talking )
+    self.Talking = Talking
 end
-function PLAYER:IsTalking()
-	return self.Talking or false
+function PLAYER:IsTalking( )
+    return self.Talking or false
 end
 -------------------------Ammo Packs-------------------------
-function PLAYER:GiveAmmoPacks(Amount)
-	self:SetAmmoPacks(self:GetAmmoPacks() + Amount)
+function PLAYER:GiveAmmoPacks( Amount )
+    self:SetAmmoPacks( self:GetAmmoPacks( ) + Amount )
 end
-function PLAYER:TakeAmmoPacks(Amount)
-	self:SetAmmoPacks(self:GetAmmoPacks() - Amount)
+function PLAYER:TakeAmmoPacks( Amount )
+    self:SetAmmoPacks( self:GetAmmoPacks( ) - Amount )
 end
-function PLAYER:SetAmmoPacks(AmmoPacks, NotSave)
-	local maxammopack = GetConVar("zp_max_ammopacks") or 100
-	self.AmmoPacks = math.min(maxammopack:GetInt(), AmmoPacks)
-	net.Start("SendAmmoPacks")
-		net.WriteString(PlayerManager:GetPlayerID(self))
-		net.WriteInt(self.AmmoPacks, 32)
-	net.Broadcast() --not sure why everyone need to know that your ap was changed
-	--net.Send(self)
+function PLAYER:SetAmmoPacks( AmmoPacks, NotSave )
+    local maxammopack = GetConVar( "zp_max_ammopacks" ) or 100
+    self.AmmoPacks = math.min( maxammopack:GetInt( ), AmmoPacks )
+    net.Start( "SendAmmoPacks" )
+    net.WriteString( PlayerManager:GetPlayerID( self ))
+    net.WriteInt( self.AmmoPacks, 32 )
+    net.Broadcast( ) --not sure why everyone need to know that your ap was changed
+    --net.Send(self)
 
-	if not NotSave and Bank.ShouldSaveAmmoPacks then
-		Bank:SetPlayerAmmoPacks(self, AmmoPacks)
-	end
+    if not NotSave and Bank.ShouldSaveAmmoPacks then
+        Bank:SetPlayerAmmoPacks( self, AmmoPacks )
+    end
 end
-function PLAYER:GetAmmoPacks()
-	return self.AmmoPacks or 0
+function PLAYER:GetAmmoPacks( )
+    return self.AmmoPacks or 0
 end
 -------------------------Ammo Packs-------------------------
 ---------------------------Battery--------------------------
-function PLAYER:ChargeBattery(Amount)
-	Amount = self:GetBattery() + Amount
-	if Amount > self:GetMaxBatteryCharge() then
-		Amount = self:GetMaxBatteryCharge()
-	end
-	self:SetBattery(Amount)
+function PLAYER:ChargeBattery( Amount )
+    Amount = self:GetBattery( ) + Amount
+    if Amount > self:GetMaxBatteryCharge( ) then
+        Amount = self:GetMaxBatteryCharge( )
+    end
+    self:SetBattery( Amount )
 
-	if Amount == self:GetMaxBatteryCharge() then
-		hook.Call("PlayerBatteryCharge", GAMEMODE, self)
-	end
+    if Amount == self:GetMaxBatteryCharge( ) then
+        hook.Call( "PlayerBatteryCharge", GAMEMODE, self )
+    end
 end
-function PLAYER:DrainBattery(Amount)
-	Amount = self:GetBattery() - Amount
-	if Amount < 0 then
-		Amount = 0
-	end
-	self:SetBattery(Amount)
+function PLAYER:DrainBattery( Amount )
+    Amount = self:GetBattery( ) - Amount
+    if Amount < 0 then
+        Amount = 0
+    end
+    self:SetBattery( Amount )
 
-	if Amount == 0 then
-		hook.Call("PlayerBatteryOver", GAMEMODE, self)
-	end
+    if Amount == 0 then
+        hook.Call( "PlayerBatteryOver", GAMEMODE, self )
+    end
 end
-function PLAYER:SetBattery(Battery)
-	self.Battery = Battery
-	net.Start("SendBatteryCharge")
-		net.WriteString(PlayerManager:GetPlayerID(self))
-		net.WriteFloat(Battery)
-	net.Broadcast()
+function PLAYER:SetBattery( Battery )
+    self.Battery = Battery
+    net.Start( "SendBatteryCharge" )
+    net.WriteString( PlayerManager:GetPlayerID( self ))
+    net.WriteFloat( Battery )
+    net.Broadcast( )
 end
-function PLAYER:GetBattery()
-	return self.Battery or self:GetMaxBatteryCharge()
+function PLAYER:GetBattery( )
+    return self.Battery or self:GetMaxBatteryCharge( )
 end
-function PLAYER:SetMaxBatteryCharge(MaxCharge)
-	self.MaxCharge = MaxCharge
-	net.Start("SendMaxBatteryCharge")
-		net.WriteString(PlayerManager:GetPlayerID(self))
-		net.WriteFloat(MaxCharge)
-	net.Broadcast()
+function PLAYER:SetMaxBatteryCharge( MaxCharge )
+    self.MaxCharge = MaxCharge
+    net.Start( "SendMaxBatteryCharge" )
+    net.WriteString( PlayerManager:GetPlayerID( self ))
+    net.WriteFloat( MaxCharge )
+    net.Broadcast( )
 end
-function PLAYER:GetMaxBatteryCharge()
-	return self.MaxCharge or 100
+function PLAYER:GetMaxBatteryCharge( )
+    return self.MaxCharge or 100
 end
 ---------------------------Battery--------------------------
 ---------------------------Breath---------------------------
-function PLAYER:AddBreath(Breath)
-	self:SetBreath(self:GetBreath() + Breath)
+function PLAYER:AddBreath( Breath )
+    self:SetBreath( self:GetBreath( ) + Breath )
 end
-function PLAYER:TakeBreath(Breath)
-	self:SetBreath(self:GetBreath() - Breath)
+function PLAYER:TakeBreath( Breath )
+    self:SetBreath( self:GetBreath( ) - Breath )
 end
-function PLAYER:SetBreath(Breath)
-	if Breath <= 0 then
-		Breath = 0
-		local DmgInfo = DamageInfo()
-		DmgInfo:SetDamage(cvars.Number("zp_breath_damage", 5))
-		DmgInfo:SetDamageType(DMG_DROWNRECOVER)
-		self:TakeDamageInfo(DmgInfo)
-	elseif Breath > self:GetMaxBreath() then
-		Breath = self:GetMaxBreath()
-	end
-	self.Breath = Breath
+function PLAYER:SetBreath( Breath )
+    if Breath <= 0 then
+        Breath = 0
+        local DmgInfo = DamageInfo( )
+        DmgInfo:SetDamage( cvars.Number( "zp_breath_damage", 5 ))
+        DmgInfo:SetDamageType( DMG_DROWNRECOVER )
+        self:TakeDamageInfo( DmgInfo )
+    elseif Breath > self:GetMaxBreath( ) then
+        Breath = self:GetMaxBreath( )
+    end
+    self.Breath = Breath
 
-	net.Start("SendBreath")
-		net.WriteString(PlayerManager:GetPlayerID(self))
-		net.WriteFloat(Breath)
-	net.Broadcast()
+    net.Start( "SendBreath" )
+    net.WriteString( PlayerManager:GetPlayerID( self ))
+    net.WriteFloat( Breath )
+    net.Broadcast( )
 end
-function PLAYER:GetBreath()
-	return self.Breath or 100
+function PLAYER:GetBreath( )
+    return self.Breath or 100
 end
-function PLAYER:SetMaxBreath(MaxBreath)
-	self.MaxBreath = MaxBreath
+function PLAYER:SetMaxBreath( MaxBreath )
+    self.MaxBreath = MaxBreath
 
-	net.Start("SendMaxBreath")
-		net.WriteString(PlayerManager:GetPlayerID(self))
-		net.WriteFloat(MaxBreath)
-	net.Broadcast()
+    net.Start( "SendMaxBreath" )
+    net.WriteString( PlayerManager:GetPlayerID( self ))
+    net.WriteFloat( MaxBreath )
+    net.Broadcast( )
 end
-function PLAYER:GetMaxBreath()
-	return self.MaxBreath or 100
+function PLAYER:GetMaxBreath( )
+    return self.MaxBreath or 100
 end
 ---------------------------Breath---------------------------
 -------------------------Nightvision------------------------
-function PLAYER:SetNightvision(Nightvision)
-	self.Nightvision = Nightvision
+function PLAYER:SetNightvision( Nightvision )
+    self.Nightvision = Nightvision
 
-	if self:Alive() and self:IsHuman() then
-		if RoundManager:IsRealisticMod() then
-			if Nightvision then
-				self:EmitSound(NIGHTVISION_ON_SOUND, 75, 100, 0.25)
-			elseif not self:NightvisionIsOn() then
-				self:EmitSound(NIGHTVISION_OFF_SOUND, 75, 100, 0.25)
-			end
-		else
-			if Nightvision then
-				SendSound(self, NIGHTVISION_ON_SOUND)
-			elseif not self:NightvisionIsOn() then
-				SendSound(self, NIGHTVISION_OFF_SOUND)
-			end
-		end
-	end
-	net.Start("SendNightvision")
-		net.WriteBool(Nightvision)
-	net.Send(self)
+    if self:Alive( ) and self:IsHuman( ) then
+        if RoundManager:IsRealisticMod( ) then
+            if Nightvision then
+                self:EmitSound( NIGHTVISION_ON_SOUND, 75, 100, 0.25 )
+            elseif not self:NightvisionIsOn( ) then
+                self:EmitSound( NIGHTVISION_OFF_SOUND, 75, 100, 0.25 )
+            end
+        else
+            if Nightvision then
+                SendSound( self, NIGHTVISION_ON_SOUND )
+            elseif not self:NightvisionIsOn( ) then
+                SendSound( self, NIGHTVISION_OFF_SOUND )
+            end
+        end
+    end
+    net.Start( "SendNightvision" )
+    net.WriteBool( Nightvision )
+    net.Send( self )
 end
-function PLAYER:NightvisionIsOn()
-	return self.Nightvision
+function PLAYER:NightvisionIsOn( )
+    return self.Nightvision
 end
 -------------------------Nightvision------------------------
 ---------------------------Weapons--------------------------
-function PLAYER:GiveWeapon(Weap)
-	Weap:GiveWeapon(self)
+function PLAYER:GiveWeapon( Weap )
+    Weap:GiveWeapon( self )
 end
-function PLAYER:SetPrimaryWeapon(PrimaryWeapon)
-	self.PrimaryWeapon = PrimaryWeapon
-	if PrimaryWeapon then
-		if not self:GetPrimaryWeaponGiven() then
-			self:GiveWeapon(PrimaryWeapon)
-			self:SetPrimaryWeaponGiven(true)
-		end
-	end
+function PLAYER:SetPrimaryWeapon( PrimaryWeapon )
+    self.PrimaryWeapon = PrimaryWeapon
+    if PrimaryWeapon then
+        if not self:GetPrimaryWeaponGiven( ) then
+            self:GiveWeapon( PrimaryWeapon )
+            self:SetPrimaryWeaponGiven( true )
+        end
+    end
 end
-function PLAYER:GetPrimaryWeapon()
-	return self.PrimaryWeapon
-end
-
-function PLAYER:GetInventoryPrimaryWeapon()
-	local PrimaryWeapons = WeaponManager:GetPrimaryWeapons()
-
-	for _, wep in pairs(self:GetWeapons()) do
-		if PrimaryWeapons[wep:GetClass()] then
-			return wep
-		end
-	end
-
-	return nil
+function PLAYER:GetPrimaryWeapon( )
+    return self.PrimaryWeapon
 end
 
-function PLAYER:GetInventorySecondaryWeapon()
-	local SecondaryWeapons = WeaponManager:GetSecondaryWeapons()
+function PLAYER:GetInventoryPrimaryWeapon( )
+    local PrimaryWeapons = WeaponManager:GetPrimaryWeapons( )
 
-	for _, wep in pairs(self:GetWeapons()) do
-		if SecondaryWeapons[wep:GetClass()] then
-			return wep
-		end
-	end
+    for _, wep in pairs( self:GetWeapons( )) do
+        if PrimaryWeapons[ wep:GetClass( )] then
+            return wep
+        end
+    end
 
-	return nil
-end
-
-function PLAYER:GetInventoryMeleeWeapon()
-	local MeleeWeapons = WeaponManager:GetMeleeWeapons()
-
-	for _, wep in pairs(self:GetWeapons()) do
-		if MeleeWeapons[wep:GetClass()] then
-			return wep
-		end
-	end
-
-	return nil
+    return nil
 end
 
-function PLAYER:SetSecondaryWeapon(SecondaryWeapon)
-	self.SecondaryWeapon = SecondaryWeapon
-	if SecondaryWeapon then
-		if not self:GetSecondaryWeaponGiven() then
-			self:GiveWeapon(SecondaryWeapon)
-			self:SetSecondaryWeaponGiven(true)
-		end
-	end
+function PLAYER:GetInventorySecondaryWeapon( )
+    local SecondaryWeapons = WeaponManager:GetSecondaryWeapons( )
+
+    for _, wep in pairs( self:GetWeapons( )) do
+        if SecondaryWeapons[ wep:GetClass( )] then
+            return wep
+        end
+    end
+
+    return nil
 end
-function PLAYER:GetSecondaryWeapon()
-	return self.SecondaryWeapon
+
+function PLAYER:GetInventoryMeleeWeapon( )
+    local MeleeWeapons = WeaponManager:GetMeleeWeapons( )
+
+    for _, wep in pairs( self:GetWeapons( )) do
+        if MeleeWeapons[ wep:GetClass( )] then
+            return wep
+        end
+    end
+
+    return nil
 end
-function PLAYER:SetPrimaryWeaponGiven(PrimaryWeaponGiven)
-	self.PrimaryWeaponGiven = PrimaryWeaponGiven
+
+function PLAYER:SetSecondaryWeapon( SecondaryWeapon )
+    self.SecondaryWeapon = SecondaryWeapon
+    if SecondaryWeapon then
+        if not self:GetSecondaryWeaponGiven( ) then
+            self:GiveWeapon( SecondaryWeapon )
+            self:SetSecondaryWeaponGiven( true )
+        end
+    end
 end
-function PLAYER:GetPrimaryWeaponGiven()
-	return self.PrimaryWeaponGiven or false
+function PLAYER:GetSecondaryWeapon( )
+    return self.SecondaryWeapon
 end
-function PLAYER:SetSecondaryWeaponGiven(SecondaryWeaponGiven)
-	self.SecondaryWeaponGiven = SecondaryWeaponGiven
+function PLAYER:SetPrimaryWeaponGiven( PrimaryWeaponGiven )
+    self.PrimaryWeaponGiven = PrimaryWeaponGiven
 end
-function PLAYER:GetSecondaryWeaponGiven()
-	return self.SecondaryWeaponGiven or false
+function PLAYER:GetPrimaryWeaponGiven( )
+    return self.PrimaryWeaponGiven or false
 end
-function PLAYER:SetMeleeWeapon(MeleeWeapon)
-	self.MeleeWeapon = MeleeWeapon
-	if MeleeWeapon then
-		if not self:GetMeleeWeaponGiven() then
-			self:GiveWeapon(MeleeWeapon)
-			self:SetMeleeWeaponGiven(true)
-		end
-	end
+function PLAYER:SetSecondaryWeaponGiven( SecondaryWeaponGiven )
+    self.SecondaryWeaponGiven = SecondaryWeaponGiven
 end
-function PLAYER:GetMeleeWeapon()
-	return self.MeleeWeapon
+function PLAYER:GetSecondaryWeaponGiven( )
+    return self.SecondaryWeaponGiven or false
 end
-function PLAYER:SetMeleeWeaponGiven(MeleeWeaponGiven)
-	self.MeleeWeaponGiven = MeleeWeaponGiven
+function PLAYER:SetMeleeWeapon( MeleeWeapon )
+    self.MeleeWeapon = MeleeWeapon
+    if MeleeWeapon then
+        if not self:GetMeleeWeaponGiven( ) then
+            self:GiveWeapon( MeleeWeapon )
+            self:SetMeleeWeaponGiven( true )
+        end
+    end
 end
-function PLAYER:GetMeleeWeaponGiven()
-	return self.MeleeWeaponGiven or false
+function PLAYER:GetMeleeWeapon( )
+    return self.MeleeWeapon
+end
+function PLAYER:SetMeleeWeaponGiven( MeleeWeaponGiven )
+    self.MeleeWeaponGiven = MeleeWeaponGiven
+end
+function PLAYER:GetMeleeWeaponGiven( )
+    return self.MeleeWeaponGiven or false
 end
 ---------------------------Weapons--------------------------
 ---------------------------Move-----------------------------
-function PLAYER:SetLastMove(LastMove)
-	self.LastMove = LastMove
+function PLAYER:SetLastMove( LastMove )
+    self.LastMove = LastMove
 end
-function PLAYER:GetLastMove()
-	return self.LastMove or CurTime() + 1
+function PLAYER:GetLastMove( )
+    return self.LastMove or CurTime( ) + 1
 end
-function PLAYER:MoveSpectateID(Move, Players)
-	self.SpectateID = ((self:GetSpectateID() + Move + #Players) % #Players)
-	self:SpectateEntity(Players[self:GetSpectateID() + 1])
-	self:SetupHands(Players[self:GetSpectateID() + 1])
+function PLAYER:MoveSpectateID( Move, Players )
+    self.SpectateID = (( self:GetSpectateID( ) + Move + #Players ) % #Players )
+    self:SpectateEntity( Players[ self:GetSpectateID( ) + 1 ])
+    self:SetupHands( Players[ self:GetSpectateID( ) + 1 ])
 end
-function PLAYER:GetSpectateID()
-	return self.SpectateID or 1
+function PLAYER:GetSpectateID( )
+    return self.SpectateID or 1
 end
-function PLAYER:SetAuxGravity(AuxGravity)
-	self.AuxGravity = AuxGravity
+function PLAYER:SetAuxGravity( AuxGravity )
+    self.AuxGravity = AuxGravity
 end
-function PLAYER:GetAuxGravity()
-	return self.AuxGravity or 1
+function PLAYER:GetAuxGravity( )
+    return self.AuxGravity or 1
 end
 ---------------------------Move-----------------------------
 -------------------------Infection--------------------------
-function PLAYER:Infect(SilentInfection)
-	local ZombieClass = self:GetNextZombieClass()
-	if ZombieClass then
-		self:SetZombieClass(ZombieClass)
-	end
+function PLAYER:Infect( SilentInfection )
+    local ZombieClass = self:GetNextZombieClass( )
+    if ZombieClass then
+        self:SetZombieClass( ZombieClass )
+    end
 
-	local HoldingWeapon = self:GetActiveWeapon()
-	if IsValid(HoldingWeapon) then
-		self:DropWeapon(HoldingWeapon)
-	end
+    local HoldingWeapon = self:GetActiveWeapon( )
+    if IsValid( HoldingWeapon ) then
+        self:DropWeapon( HoldingWeapon )
+    end
 
-	self:SetTeam(TEAM_ZOMBIES)
-	self:StripWeapons()
-	self:ResetZombieAllowedWeapons()
+    self:SetTeam( TEAM_ZOMBIES )
+    self:StripWeapons( )
+    self:ResetZombieAllowedWeapons( )
 
-	local ZombieClass
-	if(self:IsBot()) then
-		ZombieClass = SafeTableRandom(ClassManager:GetZombieClasses())
-		self:SetZombieClass(ZombieClass)
-	else
-		ZombieClass = self:GetZombieClass()
-	end
+    local ZombieClass
+    if( self:IsBot( )) then
+        ZombieClass = SafeTableRandom( ClassManager:GetZombieClasses( ))
+        self:SetZombieClass( ZombieClass )
+    else
+        ZombieClass = self:GetZombieClass( )
+    end
 
-	if ZombieClass.Scale then
-		self:SetModelScale(ZombieClass.Scale, 0)
-	end
-	if self.FirstZombie then
-		self:SetMaxHealth(ZombieClass.MaxHealth * 1.25)
-		self:SetHealth(ZombieClass.MaxHealth * 1.25)
-	else
-		self:SetMaxHealth(ZombieClass.MaxHealth)
-		self:SetHealth(ZombieClass.MaxHealth)
-	end
+    if ZombieClass.Scale then
+        self:SetModelScale( ZombieClass.Scale, 0 )
+    end
+    if self.FirstZombie then
+        self:SetMaxHealth( ZombieClass.MaxHealth * 2 )
+        self:SetHealth( ZombieClass.MaxHealth * 2 )
+    else
+        self:SetMaxHealth( ZombieClass.MaxHealth )
+        self:SetHealth( ZombieClass.MaxHealth )
+    end
 
-	self:SetArmor(0)
-	self:SetWalkSpeed(ZombieClass.Speed)
-	self:SetRunSpeed(cvars.Bool("zp_zombie_should_run", true) and ZombieClass.RunSpeed or ZombieClass.Speed)
-	self:SetCrouchedWalkSpeed(ZombieClass.CrouchSpeed)
-	self:SetAuxGravity(ZombieClass.Gravity)
-	self:SetMaxBreath(ZombieClass.Breath)
-	self:SetBreath(ZombieClass.Breath)
-	self:SetJumpPower(ZombieClass.JumpPower)
-	self:SetDamageAmplifier(ZombieClass.DamageAmplifier)
-	self:SetFootstep((RoundManager:IsRealisticMod() or cvars.Bool("zp_zombie_footstep", false)) and ZombieClass.Footstep)
-	if self:FlashlightIsOn() then
-		self:Flashlight(false)
-	end
-	self:AllowFlashlight(false)
+    self:SetArmor( 0 )
+    self:SetWalkSpeed( ZombieClass.Speed )
+    self:SetRunSpeed( cvars.Bool( "zp_zombie_should_run", true ) and ZombieClass.RunSpeed or ZombieClass.Speed )
+    self:SetCrouchedWalkSpeed( ZombieClass.CrouchSpeed )
+    self:SetAuxGravity( ZombieClass.Gravity )
+    self:SetMaxBreath( ZombieClass.Breath )
+    self:SetBreath( ZombieClass.Breath )
+    self:SetJumpPower( ZombieClass.JumpPower )
+    self:SetDamageAmplifier( ZombieClass.DamageAmplifier )
+    self:SetFootstep(( RoundManager:IsRealisticMod( ) or cvars.Bool( "zp_zombie_footstep", false )) and ZombieClass.Footstep )
+    if self:FlashlightIsOn( ) then
+        self:Flashlight( false )
+    end
+    self:AllowFlashlight( false )
 
-	self:SetModel(ZombieClass.PModel)
-	self:SetupHands()
+    self:SetModel( ZombieClass.PModel )
+    self:SetupHands( )
 
-	for _, v in ipairs(player.GetAll()) do
-		if v:GetObserverTarget() == self then
-			v:SetupHands(self)
-		end
-	end
+    for _, v in ipairs( player.GetAll( )) do
+        if v:GetObserverTarget( ) == self then
+            v:SetupHands( self )
+        end
+    end
 
-	ZombieClass:WeaponGive(self)
+    ZombieClass:WeaponGive( self )
 
-	if(not SilentInfection) then
-		self:EmitSound(SafeTableRandom(InfectionSounds))
-	end
+    if( not SilentInfection ) then
+        self:EmitSound( SafeTableRandom( InfectionSounds ))
+    end
 
-	local Ability = ZombieClass.Ability
-	if Ability then
-		self:SetMaxAbilityPower(Ability.MaxAbilityPower)
-		self:SetAbilityPower(Ability.MaxAbilityPower)
+    local Ability = ZombieClass.Ability
+    if Ability then
+        self:SetMaxAbilityPower( Ability.MaxAbilityPower )
+        self:SetAbilityPower( Ability.MaxAbilityPower )
 
-		SendPopupMessage(self, "NoticeHasHability")
-	else
-		self:SetMaxAbilityPower(-1)
-		self:SetAbilityPower(-1)
-	end
+        SendPopupMessage( self, "NoticeHasHability" )
+    else
+        self:SetMaxAbilityPower( -1 )
+        self:SetAbilityPower( -1 )
+    end
 
-	self:ScreenFade(SCREENFADE.IN, Color(0, 255, 0, 128), 0.3, 0)
-	for _, v in ipairs(player.GetAll()) do
-		if v:GetObserverTarget() == self then
-			v:ScreenFade(SCREENFADE.IN, Color(0, 255, 0, 128), 0.3, 0)
-		end
-	end
-	if cvars.Bool("zp_zombie_screen_filter", true) then
-		self:SetScreenFilter(Color(255, 0, 0, 2))
-	end
-	if RoundManager:GetRoundState() == ROUND_PLAYING then
-		local curtimer = RoundManager:GetTime()
-		RoundManager:SetTimer(curtimer + 20, function() RoundManager:EndRound(HUMANWIN_TIMEOUT) end) -- for everyInfected
-		net.Start("ZPTimerEvent")
-		net.WriteUInt(2, 2)
-		net.Broadcast()
-	end
+    self:ScreenFade( SCREENFADE.IN, Color( 0, 255, 0, 128 ), 0.3, 0 )
+    for _, v in ipairs( player.GetAll( )) do
+        if v:GetObserverTarget( ) == self then
+            v:ScreenFade( SCREENFADE.IN, Color( 0, 255, 0, 128 ), 0.3, 0 )
+        end
+    end
+    if cvars.Bool( "zp_zombie_screen_filter", true ) then
+        self:SetScreenFilter( Color( 255, 0, 0, 2 ))
+    end
+    if RoundManager:GetRoundState( ) == ROUND_PLAYING then
+        local curtimer = RoundManager:GetTime( )
+        RoundManager:SetTimer( curtimer + 20, function( ) RoundManager:EndRound( HUMANWIN_TIMEOUT ) end ) -- for everyInfected
+        net.Start( "ZPTimerEvent" )
+        net.WriteUInt( 2, 2 )
+        net.Broadcast( )
+    end
 end
-function PLAYER:MakeHuman()
-	local HumanClass = self:GetNextHumanClass()
-	if HumanClass then
-		self:SetHumanClass(HumanClass)
-	end
+function PLAYER:MakeHuman( )
+    local HumanClass = self:GetNextHumanClass( )
+    if HumanClass then
+        self:SetHumanClass( HumanClass )
+    end
 
-	self:SetTeam(TEAM_HUMANS)
-	self:StripWeapons()
-	self:RemoveAllAmmo()
+    self:SetTeam( TEAM_HUMANS )
+    self:StripWeapons( )
+    self:RemoveAllAmmo( )
 
-	local HumanClass
-	if(self:IsBot()) then
-		HumanClass = SafeTableRandom(ClassManager:GetHumanClasses())
-		self:SetHumanClass(HumanClass)
-	else
-		HumanClass = self:GetHumanClass()
-	end
+    local HumanClass
+    if( self:IsBot( )) then
+        HumanClass = SafeTableRandom( ClassManager:GetHumanClasses( ))
+        self:SetHumanClass( HumanClass )
+    else
+        HumanClass = self:GetHumanClass( )
+    end
 
-	self:SetMaxHealth(HumanClass.MaxHealth)
-	if HumanClass.Armor then
-		self:SetArmor(HumanClass.Armor)
-	end
-	if HumanClass.Scale then
-		self:SetModelScale(HumanClass.Scale, 0)
-	end
-	self:SetHealth(HumanClass.MaxHealth)
-	self:SetWalkSpeed(HumanClass.Speed)
-	self:SetRunSpeed(HumanClass.RunSpeed)
-	self:SetCrouchedWalkSpeed(HumanClass.CrouchSpeed)
-	self:SetAuxGravity(HumanClass.Gravity)
-	self:SetJumpPower(HumanClass.JumpPower)
-	self:SetModel(self.ChosenPM or HumanClass.PModel)
-	self:SetMaxBreath(HumanClass.Breath)
-	self:SetBreath(HumanClass.Breath)
-	self:SetMaxBatteryCharge(HumanClass.Battery)
-	self:SetDamageAmplifier(HumanClass.DamageAmplifier)
-	self:SetFootstep(HumanClass.Footstep)
-	self:AllowFlashlight(true)
-	self:SetupHands()
-	for _, v in ipairs(player.GetAll()) do
-		if v:GetObserverTarget() == self then
-			v:SetupHands(self)
-		end
-	end
-	self:SetPrimaryWeaponGiven(false)
-	self:SetSecondaryWeaponGiven(false)
-	self:SetMeleeWeaponGiven(false)
-	self:Extinguish()
-	self:SetCanZoom(false)
+    self:SetMaxHealth( HumanClass.MaxHealth )
+    if HumanClass.Armor then
+        self:SetArmor( HumanClass.Armor )
+    end
+    if HumanClass.Scale then
+        self:SetModelScale( HumanClass.Scale, 0 )
+    end
+    self:SetHealth( HumanClass.MaxHealth )
+    self:SetWalkSpeed( HumanClass.Speed )
+    self:SetRunSpeed( HumanClass.RunSpeed )
+    self:SetCrouchedWalkSpeed( HumanClass.CrouchSpeed )
+    self:SetAuxGravity( HumanClass.Gravity )
+    self:SetJumpPower( HumanClass.JumpPower )
+    self:SetModel( self.ChosenPM or HumanClass.PModel )
+    self:SetMaxBreath( HumanClass.Breath )
+    self:SetBreath( HumanClass.Breath )
+    self:SetMaxBatteryCharge( HumanClass.Battery )
+    self:SetDamageAmplifier( HumanClass.DamageAmplifier )
+    self:SetFootstep( HumanClass.Footstep )
+    self:AllowFlashlight( true )
+    self:SetupHands( )
+    for _, v in player.Iterator( ) do
+        if v:GetObserverTarget( ) == self then
+            v:SetupHands( self )
+        end
+    end
+    self:SetPrimaryWeaponGiven( false )
+    self:SetSecondaryWeaponGiven( false )
+    self:SetMeleeWeaponGiven( false )
+    self:Extinguish( )
+    self:SetCanZoom( false )
 
-	self:SetNW2Bool("ZPHasBloodSucking", false)
+    self:SetNW2Bool( "ZPHasBloodSucking", false )
 
-	self.FirstZombie = false -- i think this wont resets and somebody can get addition hp, lame sanity check
+    self.FirstZombie = false -- i think this wont resets and somebody can get addition hp, lame sanity check
 
-	if not self:IsBot() then
-		local HasOpenChooseMenu = false
-		if self:GetPrimaryWeapon() then
-			self:GiveWeapon(self:GetPrimaryWeapon())
-			self:SetPrimaryWeaponGiven(true)
-		else
-			WeaponManager:OpenWeaponMenu(self, WEAPON_PRIMARY)
+    if not self:IsBot( ) then
+        local HasOpenChooseMenu = false
+        if self:GetPrimaryWeapon( ) then
+            self:GiveWeapon( self:GetPrimaryWeapon( ))
+            self:SetPrimaryWeaponGiven( true )
+        else
+            WeaponManager:OpenWeaponMenu( self, WEAPON_PRIMARY )
 
-			HasOpenChooseMenu = true
-		end
+            HasOpenChooseMenu = true
+        end
 
-		if self:GetSecondaryWeapon() then
-			self:GiveWeapon(self:GetSecondaryWeapon())
-			self:SetSecondaryWeaponGiven(true)
-		elseif not HasOpenChooseMenu then
-			WeaponManager:OpenWeaponMenu(self, WEAPON_SECONDARY)
+        if self:GetSecondaryWeapon( ) then
+            self:GiveWeapon( self:GetSecondaryWeapon( ))
+            self:SetSecondaryWeaponGiven( true )
+        elseif not HasOpenChooseMenu then
+            WeaponManager:OpenWeaponMenu( self, WEAPON_SECONDARY )
 
-			HasOpenChooseMenu = true
-		end
-		if self:GetMeleeWeapon() then
-			self:GiveWeapon(self:GetMeleeWeapon())
-			self:SetMeleeWeaponGiven(true)
-		elseif not HasOpenChooseMenu then
-			WeaponManager:OpenWeaponMenu(self, WEAPON_MELEE)
-		end
+            HasOpenChooseMenu = true
+        end
+        if self:GetMeleeWeapon( ) then
+            self:GiveWeapon( self:GetMeleeWeapon( ))
+            self:SetMeleeWeaponGiven( true )
+        elseif not HasOpenChooseMenu then
+            WeaponManager:OpenWeaponMenu( self, WEAPON_MELEE )
+        end
 
-	else
-		self:GiveWeapon(SafeTableRandom(WeaponManager:GetWeaponsTableByWeaponType(WEAPON_PRIMARY)))
-	end
+    else
+        self:GiveWeapon( SafeTableRandom( WeaponManager:GetWeaponsTableByWeaponType( WEAPON_PRIMARY )))
+    end
 
-	local Ability = HumanClass.Ability
-	if Ability then
-		self:SetMaxAbilityPower(Ability.MaxAbilityPower)
-		self:SetAbilityPower(Ability.MaxAbilityPower)
+    local Ability = HumanClass.Ability
+    if Ability then
+        self:SetMaxAbilityPower( Ability.MaxAbilityPower )
+        self:SetAbilityPower( Ability.MaxAbilityPower )
 
-		--SendPopupMessage(self, "NoticeHasHability")
-	else
-		self:SetMaxAbilityPower(-1)
-		self:SetAbilityPower(-1)
-	end
+        --SendPopupMessage(self, "NoticeHasHability")
+    else
+        self:SetMaxAbilityPower( -1 )
+        self:SetAbilityPower( -1 )
+    end
 
-	if cvars.Bool("zp_zombie_screen_filter", true) then
-		self:SetScreenFilter(nil)
-	end
+    if cvars.Bool( "zp_zombie_screen_filter", true ) then
+        self:SetScreenFilter( nil )
+    end
 end
-function PLAYER:SetDamageAmplifier(DamageAmplifier)
-	self.DamageAmplifier = DamageAmplifier
+function PLAYER:SetDamageAmplifier( DamageAmplifier )
+    self.DamageAmplifier = DamageAmplifier
 end
-function PLAYER:GetDamageAmplifier()
-	return self.DamageAmplifier or 1
+function PLAYER:GetDamageAmplifier( )
+    return self.DamageAmplifier or 1
 end
-function PLAYER:Cure()
-	self:ScreenFade(SCREENFADE.IN, Color(0, 0, 255, 128), 0.3, 0)
-	for _, v in ipairs(player.GetAll()) do
-		if v:GetObserverTarget() == self then
-			v:ScreenFade(SCREENFADE.IN, Color(0, 0, 255, 128), 0.3, 0)
-		end
-	end
-	self:MakeHuman()
-	self:EmitSound(SafeTableRandom(CureSounds))
+function PLAYER:Cure( )
+    self:ScreenFade( SCREENFADE.IN, Color( 0, 0, 255, 128 ), 0.3, 0 )
+    for _, v in ipairs( player.GetAll( )) do
+        if v:GetObserverTarget( ) == self then
+            v:ScreenFade( SCREENFADE.IN, Color( 0, 0, 255, 128 ), 0.3, 0 )
+        end
+    end
+    self:MakeHuman( )
+    self:EmitSound( SafeTableRandom( CureSounds ))
 end
-function PLAYER:MakeNemesis()
-	self:Infect()
-	local HealthMode = cvars.Number("zp_nemesis_health_mode", 0)
+function PLAYER:MakeNemesis( )
+    self:Infect( )
+    local HealthMode = cvars.Number( "zp_nemesis_health_mode", 0 )
 
-	if HealthMode == 1 then
-		local Health = self:Health() + RoundManager:CountHumansAlive() * cvars.Number("zp_nemesis_health_player", 500)
-		self:SetHealth(Health)
-		self:SetMaxHealth(Health)
-	elseif HealthMode == 2 then
-		self:SetHealth(cvars.Number("zp_nemesis_health", 3000))
-		self:SetMaxHealth(cvars.Number("zp_nemesis_health", 3000))
-	else
-		self:SetHealth(NemesisClass.Health)
-		self:SetMaxHealth(NemesisClass.Health)
-	end
-	if not cvars.Bool("zp_nemesis_earn", false) then
-		self:SetWalkSpeed(NemesisClass.Speed)
-		self:SetRunSpeed(NemesisClass.RunSpeed)
-		self:SetCrouchedWalkSpeed(NemesisClass.CrouchedSpeed)
-		self:SetAuxGravity(NemesisClass.Gravity)
-	end
-	if not cvars.Bool("zp_nemesis_override_player_mode", false) then
-		self:SetModel(NemesisClass.PlayerModel)
-		self:SetupHands()
-		for _, v in ipairs(player.GetAll()) do
-			if v:GetObserverTarget() == self then
-				v:SetupHands(self)
-			end
-		end
-	end
-	self:SetFootstep(true)
-	self:SetDamageAmplifier(cvars.Number("zp_nemesis_damage", 10))
-	self:SetLight(NEMESIS_COLOR)
-	self:SetNemesis(true)
+    if HealthMode == 1 then
+        local Health = self:Health( ) + RoundManager:CountHumansAlive( ) * cvars.Number( "zp_nemesis_health_player", 500 )
+        self:SetHealth( Health )
+        self:SetMaxHealth( Health )
+    elseif HealthMode == 2 then
+        self:SetHealth( cvars.Number( "zp_nemesis_health", 3000 ))
+        self:SetMaxHealth( cvars.Number( "zp_nemesis_health", 3000 ))
+    else
+        self:SetHealth( NemesisClass.Health )
+        self:SetMaxHealth( NemesisClass.Health )
+    end
+    if not cvars.Bool( "zp_nemesis_earn", false ) then
+        self:SetWalkSpeed( NemesisClass.Speed )
+        self:SetRunSpeed( NemesisClass.RunSpeed )
+        self:SetCrouchedWalkSpeed( NemesisClass.CrouchedSpeed )
+        self:SetAuxGravity( NemesisClass.Gravity )
+    end
+    if not cvars.Bool( "zp_nemesis_override_player_mode", false ) then
+        self:SetModel( NemesisClass.PlayerModel )
+        self:SetupHands( )
+        for _, v in ipairs( player.GetAll( )) do
+            if v:GetObserverTarget( ) == self then
+                v:SetupHands( self )
+            end
+        end
+    end
+    self:SetFootstep( true )
+    self:SetDamageAmplifier( cvars.Number( "zp_nemesis_damage", 10 ))
+    self:SetLight( NEMESIS_COLOR )
+    self:SetNemesis( true )
 end
-function PLAYER:SetNemesis(Nemesis)
-	self.Nemesis = Nemesis
-	net.Start("SendNemesis")
-		net.WriteString(PlayerManager:GetPlayerID(self))
-		net.WriteBool(Nemesis)
-	net.Broadcast()
+function PLAYER:SetNemesis( Nemesis )
+    self.Nemesis = Nemesis
+    net.Start( "SendNemesis" )
+    net.WriteString( PlayerManager:GetPlayerID( self ))
+    net.WriteBool( Nemesis )
+    net.Broadcast( )
 end
-function PLAYER:IsNemesis()
-	return self.Nemesis
+function PLAYER:IsNemesis( )
+    return self.Nemesis
 end
-function PLAYER:MakeSurvivor()
-	local HealthMode = cvars.Number("zp_survivor_health_mode", 1)
+function PLAYER:MakeSurvivor( )
+    local HealthMode = cvars.Number( "zp_survivor_health_mode", 1 )
 
-	if HealthMode == 1 then
-		self:SetHealth(self:Health() + RoundManager:CountZombiesAlive() * cvars.Number("zp_survivor_health_player", 30))
-	elseif HealthMode == 2 then
-		self:SetHealth(cvars.Number("zp_survivor_health", 3000))
-	else
-		self:SetHealth(SurvivorClass.Health)
-	end
-	if not cvars.Bool("zp_survivor_earn", false) then
-		self:SetWalkSpeed(SurvivorClass.Speed)
-		self:SetRunSpeed(SurvivorClass.RunSpeed)
-		self:SetCrouchedWalkSpeed(SurvivorClass.CrouchedSpeed)
-		self:SetAuxGravity(SurvivorClass.Gravity)
-	end
-	if not cvars.Bool("zp_survivor_override_player_mode", false) then
-		self:SetModel(SurvivorClass.PlayerModel)
-		self:SetupHands()
-		for _, v in ipairs(player.GetAll()) do
-			if v:GetObserverTarget() == self then
-				v:SetupHands(self)
-			end
-		end
-	end
-	self:SetFootstep(false)
-	self:SetDamageAmplifier(math.Round(player.GetCount() / 2) or 5)
-	self:SetLight(SURVIVOR_COLOR)
-	self:SetSurvivor(true)--=-
+    if HealthMode == 1 then
+        self:SetHealth( self:Health( ) + RoundManager:CountZombiesAlive( ) * cvars.Number( "zp_survivor_health_player", 30 ))
+    elseif HealthMode == 2 then
+        self:SetHealth( cvars.Number( "zp_survivor_health", 3000 ))
+    else
+        self:SetHealth( SurvivorClass.Health )
+    end
+    if not cvars.Bool( "zp_survivor_earn", false ) then
+        self:SetWalkSpeed( SurvivorClass.Speed )
+        self:SetRunSpeed( SurvivorClass.RunSpeed )
+        self:SetCrouchedWalkSpeed( SurvivorClass.CrouchedSpeed )
+        self:SetAuxGravity( SurvivorClass.Gravity )
+    end
+    if not cvars.Bool( "zp_survivor_override_player_mode", false ) then
+        self:SetModel( SurvivorClass.PlayerModel )
+        self:SetupHands( )
+        for _, v in ipairs( player.GetAll( )) do
+            if v:GetObserverTarget( ) == self then
+                v:SetupHands( self )
+            end
+        end
+    end
+    self:SetFootstep( false )
+    self:SetDamageAmplifier( math.Round( player.GetCount( ) / 2 ) or 5 )
+    self:SetLight( SURVIVOR_COLOR )
+    self:SetSurvivor( true )--=-
 
-	local primary = self:GetInventoryPrimaryWeapon()
-	if IsValid(primary) then
-		self:DropNamedWeapon(primary:GetClass())
-	end
+    local primary = self:GetInventoryPrimaryWeapon( )
+    if IsValid( primary ) then
+        self:DropNamedWeapon( primary:GetClass( ))
+    end
 
-    local Weap = self:GetWeapon("weapon_ff_m249")
-    if not IsValid(Weap) then
-        local WeaponTable = WeaponManager:FindWeaponByWeaponId("weapon_ff_m249", WEAPON_PRIMARY)
+    local Weap = self:GetWeapon( "weapon_ff_m249" )
+    if not IsValid( Weap ) then
+        local WeaponTable = WeaponManager:FindWeaponByWeaponId( "weapon_ff_m249", WEAPON_PRIMARY )
         if WeaponTable then
-            self:GiveWeapon(WeaponTable)
+            self:GiveWeapon( WeaponTable )
         end
     end
 
 end
-function PLAYER:SetSurvivor(Survivor)
-	self.Survivor = Survivor
-	net.Start("SendSurvivor")
-		net.WriteString(PlayerManager:GetPlayerID(self))
-		net.WriteBool(Survivor)
-	net.Broadcast()
+function PLAYER:SetSurvivor( Survivor )
+    self.Survivor = Survivor
+    net.Start( "SendSurvivor" )
+    net.WriteString( PlayerManager:GetPlayerID( self ))
+    net.WriteBool( Survivor )
+    net.Broadcast( )
 end
 
-function PLAYER:SaveInventory()
+function PLAYER:SaveInventory( )
 
-    local inv = {}
-    local ammo = {}
+    local inv = { }
+    local ammo = { }
 
-    for _, wep in ipairs(self:GetWeapons()) do
-        table.insert(inv, {
-            class = wep:GetClass(),
-            clip1 = wep:Clip1(),
-            clip2 = wep:Clip2(),
+    for _, wep in ipairs( self:GetWeapons( )) do
+        table.insert( inv, {
+            class = wep:GetClass( ),
+            clip1 = wep:Clip1( ),
+            clip2 = wep:Clip2( ),
         })
 
-        local at1 = wep:GetPrimaryAmmoType()
-        local at2 = wep:GetSecondaryAmmoType()
+        local at1 = wep:GetPrimaryAmmoType( )
+        local at2 = wep:GetSecondaryAmmoType( )
 
-        if at1 > 0 and not ammo[at1] then
-            ammo[at1] = self:GetAmmoCount(at1)
+        if at1 > 0 and not ammo[ at1 ] then
+            ammo[ at1 ] = self:GetAmmoCount( at1 )
         end
-        if at2 > 0 and not ammo[at2] then
-            ammo[at2] = self:GetAmmoCount(at2)
+        if at2 > 0 and not ammo[ at2 ] then
+            ammo[ at2 ] = self:GetAmmoCount( at2 )
         end
     end
 
-    local active = self:GetActiveWeapon()
+    local active = self:GetActiveWeapon( )
     self.SavedInventory = inv
     self.SavedAmmo = ammo
-    self.SavedActiveWeapon = IsValid(active) and active:GetClass() or nil
+    self.SavedActiveWeapon = IsValid( active ) and active:GetClass( ) or nil
 
-
-	self.SavedArmor = self:Armor()
+    self.SavedArmor = self:Armor( )
 
 end
 
-function PLAYER:IsSurvivor()
-	return self.Survivor
+function PLAYER:IsSurvivor( )
+    return self.Survivor
 end
-function PLAYER:IsHuman()
-	return self:Team() == TEAM_HUMANS
+function PLAYER:IsHuman( )
+    return self:Team( ) == TEAM_HUMANS
 end
-function PLAYER:IsZombie()
-	return self:Team() == TEAM_ZOMBIES
+function PLAYER:IsZombie( )
+    return self:Team( ) == TEAM_ZOMBIES
 end
 -------------------------Infection--------------------------
 -------------------------EmitSound--------------------------
-function PLAYER:ZPEmitSound(SoundPath, DelayTime, Force)
-	if SoundPath then
-		if self:ZPCanEmitSound() or Force then
-			self.ZPEmit = CurTime() + DelayTime
-			self:EmitSound(SoundPath)
-		end
-	end
+function PLAYER:ZPEmitSound( SoundPath, DelayTime, Force )
+    if SoundPath then
+        if self:ZPCanEmitSound( ) or Force then
+            self.ZPEmit = CurTime( ) + DelayTime
+            self:EmitSound( SoundPath )
+        end
+    end
 end
-function PLAYER:ZPCanEmitSound()
-	return CurTime() > (self.ZPEmit or 0)
+function PLAYER:ZPCanEmitSound( )
+    return CurTime( ) > ( self.ZPEmit or 0 )
 end
 -------------------------EmitSound--------------------------
 -----------------------Special Lights-----------------------
-function PLAYER:SetLight(Light)
-	net.Start("SendLight")
-		net.WriteString(PlayerManager:GetPlayerID(self))
-		net.WriteBool(not not Light)
-		if Light then
-			net.WriteColor(Light)
-		end
-	net.Broadcast()
-	self.Light = Light
+function PLAYER:SetLight( Light )
+    net.Start( "SendLight" )
+    net.WriteString( PlayerManager:GetPlayerID( self ))
+    net.WriteBool( not not Light )
+    if Light then
+        net.WriteColor( Light )
+    end
+    net.Broadcast( )
+    self.Light = Light
 end
-function PLAYER:GetLight()
-	return self.Light
+function PLAYER:GetLight( )
+    return self.Light
 end
 -----------------------Special Lights-----------------------
 -----------------------Screen Filter------------------------
-function PLAYER:SetScreenFilter(ScreenFilter)
-	net.Start("SendScreenFilter")
-		net.WriteString(PlayerManager:GetPlayerID(self))
-		net.WriteBool(not not ScreenFilter)
-		if ScreenFilter then
-			net.WriteColor(ScreenFilter)
-		end
-	net.Broadcast()
+function PLAYER:SetScreenFilter( ScreenFilter )
+    net.Start( "SendScreenFilter" )
+    net.WriteString( PlayerManager:GetPlayerID( self ))
+    net.WriteBool( not not ScreenFilter )
+    if ScreenFilter then
+        net.WriteColor( ScreenFilter )
+    end
+    net.Broadcast( )
 
-	self.ScreenFilter = ScreenFilter
+    self.ScreenFilter = ScreenFilter
 end
 -----------------------Screen Filter------------------------
 -----------------------Player Points------------------------
-function PLAYER:AddPoints(PointsToAdd)
-	self:SetPoints(self:GetPoints() + PointsToAdd)
+function PLAYER:AddPoints( PointsToAdd )
+    self:SetPoints( self:GetPoints( ) + PointsToAdd )
 end
-function PLAYER:RemovePoints(PointsToRemove)
-	self:SetPoints(self:GetPoints() - PointsToRemove)
+function PLAYER:RemovePoints( PointsToRemove )
+    self:SetPoints( self:GetPoints( ) - PointsToRemove )
 end
-function PLAYER:SetPoints(Points)
-	net.Start("SendPoints")
-		net.WriteString(PlayerManager:GetPlayerID(self))
-		net.WriteInt(Points, 32)
-	net.Broadcast()
-	self.Points = Points
+function PLAYER:SetPoints( Points )
+    net.Start( "SendPoints" )
+    net.WriteString( PlayerManager:GetPlayerID( self ))
+    net.WriteInt( Points, 32 )
+    net.Broadcast( )
+    self.Points = Points
 end
-function PLAYER:GetPoints()
-	return self.Points or 0
+function PLAYER:GetPoints( )
+    return self.Points or 0
 end
 -----------------------Player Points------------------------
-net.Receive("SendVoice", function(len, ply)
-	ply:SetTalking(net.ReadBool())
-end)
+net.Receive( "SendVoice", function( len, ply )
+    ply:SetTalking( net.ReadBool( ))
+end )
 
-util.AddNetworkString("SendAmmoPacks")
-util.AddNetworkString("SendBatteryCharge")
-util.AddNetworkString("SendMaxBatteryCharge")
-util.AddNetworkString("SendZombieClass")
-util.AddNetworkString("SendHumanClass")
-util.AddNetworkString("SendNemesis")
-util.AddNetworkString("SendSurvivor")
-util.AddNetworkString("SendNightvision")
-util.AddNetworkString("SendVoice")
-util.AddNetworkString("SendLight")
-util.AddNetworkString("SendFoostep")
-util.AddNetworkString("SendAbilityPower")
-util.AddNetworkString("SendMaxAbilityPower")
-util.AddNetworkString("SendBreath")
-util.AddNetworkString("SendMaxBreath")
-util.AddNetworkString("SendScreenFilter")
-util.AddNetworkString("SendPoints")
+util.AddNetworkString( "SendAmmoPacks" )
+util.AddNetworkString( "SendBatteryCharge" )
+util.AddNetworkString( "SendMaxBatteryCharge" )
+util.AddNetworkString( "SendZombieClass" )
+util.AddNetworkString( "SendHumanClass" )
+util.AddNetworkString( "SendNemesis" )
+util.AddNetworkString( "SendSurvivor" )
+util.AddNetworkString( "SendNightvision" )
+util.AddNetworkString( "SendVoice" )
+util.AddNetworkString( "SendLight" )
+util.AddNetworkString( "SendFoostep" )
+util.AddNetworkString( "SendAbilityPower" )
+util.AddNetworkString( "SendMaxAbilityPower" )
+util.AddNetworkString( "SendBreath" )
+util.AddNetworkString( "SendMaxBreath" )
+util.AddNetworkString( "SendScreenFilter" )
+util.AddNetworkString( "SendPoints" )
 
-timer.Create( "zp.SlowTick", 0.5, 0, function()
-	hook.Run( "zp.SlowTick" )
+timer.Create( "zp.SlowTick", 0.5, 0, function( )
+    hook.Run( "zp.SlowTick" )
 
-	for _, pl in player.Iterator() do
-		hook.Run( "zp.SlowTickPlayer", pl )
-	end
+    for _, pl in player.Iterator( ) do
+        hook.Run( "zp.SlowTickPlayer", pl )
+    end
 end )

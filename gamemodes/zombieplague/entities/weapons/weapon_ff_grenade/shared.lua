@@ -58,9 +58,9 @@ SWEP.DelayTrowTime = 0.4
 SWEP.NotAllowDrop = true
 SWEP.Primary.Delay = 1.5
 
-/*---------------------------------------------------------
+--[[---------------------------------------------------------
 Initialize
----------------------------------------------------------*/
+---------------------------------------------------------]]
 function SWEP:Initialize( )
     if self.SetHoldType then
         self:SetHoldType( self.HoldType )
@@ -93,9 +93,9 @@ function SWEP:GetShotsFired( )
     return 0
 end
 
-/*---------------------------------------------------------
+--[[---------------------------------------------------------
 Holster
----------------------------------------------------------*/
+---------------------------------------------------------]]
 function SWEP:Holster( )
     self.Primed = 0
     self.Throw = CurTime( )
@@ -124,7 +124,7 @@ function SWEP:Attack1( scale_velocity )
 end
 
 function SWEP:PrimaryAttack( scale_velocity )
-    self:Attack1( 1.5 )
+    self:Attack1( 1.3 )
 end
 
 function SWEP:SecondaryAttack( )
@@ -234,7 +234,7 @@ function SWEP:Throw( )
         local thr = tang:Forward( ) * vel + ply:GetVelocity( )
         thr = thr * ( self.ScaleVelocity or 1.1 )
         if ply:GetVelocity( ):Length( ) >= 10 then
-            thr = thr * 1.1
+            thr = thr * 1.05
         end
         self:CreateGrenade( src, Angle( 0, 0, 0 ), thr, Vector( 0, 0, 0 ), ply )
 
@@ -268,11 +268,6 @@ function SWEP:Throw( )
             self:SetPin( false )
             self:NextPrimaryFire( len )
             self:NextSecondaryFire( len )
-            -- timer.Simple(2, function()
-            --  if IsValid(self) and self:GetOwner():GetActiveWeapon() == self then
-
-            --  end
-            -- end)
         end
     end
 
@@ -292,12 +287,10 @@ function SWEP:CreateGrenade( src, ang, vel, angimp, ply )
 
     gren:SetPos( src )
     gren:SetAngles( ang )
-
-    --   gren:SetVelocity(vel)
     gren:SetOwner( ply )
     gren:Spawn( )
 
-    local phys = gren:GetPhysicsObject()
+    local phys = gren:GetPhysicsObject( )
 
     if IsValid( phys ) then
         phys:SetMass( 1 )
@@ -382,37 +375,37 @@ function SWEP:Reload( )
     return false
 end
 
-local function GetWeaponInSlot(ply, slot)
-    for _, wep in pairs(ply:GetWeapons()) do
-        if IsValid(wep) and wep:GetSlot() == slot then
+local function GetWeaponInSlot( ply, slot )
+    for _, wep in ipairs( ply:GetWeapons( )) do
+        if IsValid( wep ) and wep:GetSlot( ) == slot then
             return wep
         end
     end
 end
 
-function SWEP:OnRemove()
-    if SERVER and IsValid(self:GetOwner()) and self:GetOwner():Alive() then
-        local ply = self:GetOwner()
+function SWEP:OnRemove( )
+    if SERVER and IsValid( self:GetOwner( )) and self:GetOwner( ):Alive( ) then
+        local ply = self:GetOwner( )
 
         if ply.LastWeapon then
-            local oldwep = ply:GetActiveWeapon()
-            ply:LastWeapon()
+            local oldwep = ply:GetActiveWeapon( )
+            ply:LastWeapon( )
 
-            if ply:GetActiveWeapon() == oldwep then
-                local slot1 = GetWeaponInSlot(ply, 0)
-                local slot2 = GetWeaponInSlot(ply, 1)
-                local slot3 = GetWeaponInSlot(ply, 2)
+            if ply:GetActiveWeapon( ) == oldwep then
+                local slot1 = GetWeaponInSlot( ply, 0 )
+                local slot2 = GetWeaponInSlot( ply, 1 )
+                local slot3 = GetWeaponInSlot( ply, 2 )
 
-                if IsValid(slot1) then
-                    ply:SelectWeapon(slot1:GetClass())
-                elseif IsValid(slot2) then
-                    ply:SelectWeapon(slot2:GetClass())
-                elseif IsValid(slot3) then
-                    ply:SelectWeapon(slot3:GetClass())
+                if IsValid( slot1 ) then
+                    ply:SelectWeapon( slot1:GetClass( ))
+                elseif IsValid( slot2 ) then
+                    ply:SelectWeapon( slot2:GetClass( ))
+                elseif IsValid( slot3 ) then
+                    ply:SelectWeapon( slot3:GetClass( ))
                 end
             end
         else
-            ply:ConCommand("lastinv")
+            ply:ConCommand( "lastinv" )
         end
     end
 end
