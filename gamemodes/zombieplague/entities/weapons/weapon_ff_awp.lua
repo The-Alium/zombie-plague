@@ -47,7 +47,7 @@ SWEP.Primary.NumShots		= 1
 SWEP.Primary.ClipSize		= 10
 SWEP.Primary.DefaultClip	= SWEP.Primary.ClipSize * 3
 SWEP.Primary.MaxAmmoExt		= SWEP.Primary.ClipSize * 5
-SWEP.Primary.Automatic		= fw
+SWEP.Primary.Automatic		= false
 SWEP.Primary.Ammo			= "ammo_8.6x70"
 SWEP.Primary.RPM 			= 40
 SWEP.Primary.DistanceMin	= 800
@@ -86,7 +86,7 @@ SWEP.PenetrationMax 			= 4
 SWEP.PenetrationPower 			= 164
 
 SWEP.HitGroupScale  = {
-    [HITGROUP_HEAD] = 2.5,    [HITGROUP_LEFTLEG] = .9,
+    [HITGROUP_HEAD] = 2,    [HITGROUP_LEFTLEG] = .9,
     [HITGROUP_RIGHTLEG] = .9,
     [HITGROUP_LEFTARM] = 1,
     [HITGROUP_RIGHTARM] = 1,

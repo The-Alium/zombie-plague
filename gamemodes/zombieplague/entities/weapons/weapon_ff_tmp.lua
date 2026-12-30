@@ -52,7 +52,7 @@ SWEP.PenetrationPower           = 16
 SWEP.PenetrationDamageScale     = 0.67
 
 SWEP.HitGroupScale  = {
-    [HITGROUP_HEAD] = 2.5,    [HITGROUP_LEFTLEG] = .9,
+    [HITGROUP_HEAD] = 2,    [HITGROUP_LEFTLEG] = .9,
     [HITGROUP_RIGHTLEG] = .9,
     [HITGROUP_LEFTARM] = 1,
     [HITGROUP_RIGHTARM] = 1,

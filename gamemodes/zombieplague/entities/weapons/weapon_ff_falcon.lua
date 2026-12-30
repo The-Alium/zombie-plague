@@ -46,6 +46,8 @@ SWEP.Category           = "[FF] CS:O Weapons"
 
 SWEP.ViewModel          = Model("models/weapons/tfa_cso/c_falcon.mdl")
 SWEP.WorldModel         = Model("models/weapons/tfa_cso/w_falcon.mdl")
+SWEP.WMPos              = { 0.5, 11, -6 }
+SWEP.WMAng              = { 0, -90, 170 }
 SWEP.ViewModelFOV       = 80
 SWEP.ViewModelStandartFlip = true
 
@@ -70,7 +72,7 @@ if CLIENT then
 end
 
 SWEP.Primary.Sound			= Sound("Falcon.Fire")
-SWEP.Primary.Damage			= 450
+SWEP.Primary.Damage			= 350
 SWEP.Primary.NumShots		= 1
 SWEP.Primary.ClipSize		= 1
 SWEP.Primary.DefaultClip	= 31
@@ -110,7 +112,7 @@ SWEP.PenetrationMax 			= 3
 SWEP.PenetrationPower 			= 128
 
 SWEP.HitGroupScale  = {
-    [HITGROUP_HEAD] = 2.5,    [HITGROUP_LEFTLEG] = .9,
+    [HITGROUP_HEAD] = 2,    [HITGROUP_LEFTLEG] = .9,
     [HITGROUP_RIGHTLEG] = .9,
     [HITGROUP_LEFTARM] = 1,
     [HITGROUP_RIGHTARM] = 1,

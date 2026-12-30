@@ -33,6 +33,8 @@ SWEP.AutoSwitchTo       = false
 SWEP.AutoSwitchFrom     = false
 SWEP.ViewModel          = Model("models/weapons/tfa_cso/c_scarh.mdl")
 SWEP.WorldModel         = Model("models/weapons/tfa_cso/w_scarh.mdl")
+SWEP.WMPos              = { 0.7, 7.5, -4.5 }
+SWEP.WMAng              = { 0, -90, 170 }
 SWEP.ViewModelFOV       = 80
 SWEP.ViewModelStandartFlip = true
 SWEP.MoveSpeedMult      = 1
@@ -66,7 +68,7 @@ SWEP.PenetrationPower   = 64
 SWEP.PenetrationDamageScale = 1
 
 SWEP.HitGroupScale  = {
-    [HITGROUP_HEAD] = 2.5,
+    [HITGROUP_HEAD] = 2,
     [HITGROUP_LEFTLEG] = .9,
     [HITGROUP_RIGHTLEG] = .9,
 }

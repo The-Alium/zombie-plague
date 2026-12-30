@@ -22,6 +22,8 @@ SWEP.AutoSwitchTo       = false
 SWEP.AutoSwitchFrom     = false
 SWEP.ViewModel          = Model("models/weapons/tfa_cso/c_uts15.mdl")
 SWEP.WorldModel         = Model("models/weapons/tfa_cso/w_uts15.mdl")
+SWEP.WMPos              = { -0.5, 7, -2.5 }
+SWEP.WMAng              = { 40, -110, 185 }
 SWEP.ViewModelFOV       = 80
 SWEP.ViewModelStandartFlip = true
 SWEP.ShotgunReloadLike  = true   -- перезарядка по одной гильзе
@@ -57,7 +59,7 @@ SWEP.PenetrationPower   = 64
 SWEP.PenetrationDamageScale = 1
 
 SWEP.HitGroupScale  = {
-    [HITGROUP_HEAD] = 2.5,
+    [HITGROUP_HEAD] = 2,
     [HITGROUP_LEFTLEG] = .9,
     [HITGROUP_RIGHTLEG] = .9,
 }

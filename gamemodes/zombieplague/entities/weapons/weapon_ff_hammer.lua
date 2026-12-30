@@ -10,6 +10,8 @@ SWEP.Spawnable          = true
 SWEP.Weight             = 5
 SWEP.ViewModel          = Model("models/weapons/tfa_cso/c_hammer.mdl")
 SWEP.WorldModel         = Model("models/weapons/tfa_cso/w_hammer.mdl")
+SWEP.WMPos              = { 2, 4, -15 }
+SWEP.WMAng              = { 0, -120, 185 }
 SWEP.ViewModelFOV       = 85
 SWEP.ViewModelStandartFlip = false
 SWEP.MeleeDamageType    = DMG_SLASH
@@ -30,7 +32,7 @@ SWEP.DelaySilenced      = 0.2    -- с глушителем
 SWEP.SilencerSeqOn      = 6
 SWEP.SilencerSeqOff     = 7
 
-SWEP.Primary.Damage     = 35
+SWEP.Primary.Damage     = 150
 SWEP.Primary.Dist       = 140
 SWEP.Primary.Cooldown   = 2      -- время до следующего замаха (в TFA "end")
 SWEP.Primary.Swings     = {
@@ -109,7 +111,7 @@ function SWEP:OnKnifeHit( victim )
     if not self:GetSilenced() then return end
     if not ( victim:IsPlayer() or victim:IsNPC() ) then return end
 
-    local vel = Angle( 0, self:GetOwner():EyeAngles().y, 0 ):Forward() * 200
+    local vel = Angle( 0, self:GetOwner():EyeAngles().y, 0 ):Forward() * 400
     vel.z = vel.z + 256
     victim:SetVelocity( vel )
 end

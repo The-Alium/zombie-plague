@@ -117,9 +117,9 @@ hook.Add( "InitPostEntity", "ZP.Loadout.Reload", loadWeapons )
 ---@type Loadout
 local DEFAULT_LOADOUT = {
     primary = "weapon_ff_akm",
-    secondary = "weapon_ff_dual_beretta_92s",
+    secondary = "weapon_ff_usp45",
     melee = "weapon_ff_knife",
-    grenade = "weapon_ff_hegrenade",
+    grenade = "weapon_frag",
 }
 
 --- Returns true when the round state allows changing the loadout.

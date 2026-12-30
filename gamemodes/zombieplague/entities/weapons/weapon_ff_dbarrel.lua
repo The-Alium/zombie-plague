@@ -23,9 +23,12 @@ SWEP.AutoSwitchTo       = false
 SWEP.AutoSwitchFrom     = false
 SWEP.ViewModel          = Model("models/weapons/tfa_cso/c_dbarrel.mdl")
 SWEP.WorldModel         = Model("models/weapons/tfa_cso/w_dbarrel.mdl")
+SWEP.WMPos              = { 0.2, 9, -4 }
+SWEP.WMAng              = { 0, -90, 175 }
 SWEP.ViewModelFOV       = 80
 SWEP.ViewModelStandartFlip = true
 SWEP.ShotgunReloadLike  = false   -- перезарядка по одной гильзе
+SWEP.DamageForce = 10000
 
 -- TODO: подберите букву шрифта CSSelectIcons для иконки убийства
 SWEP.IconLetter         = "k"
@@ -58,7 +61,7 @@ SWEP.PenetrationPower   = 64
 SWEP.PenetrationDamageScale = 1
 
 SWEP.HitGroupScale  = {
-    [HITGROUP_HEAD] = 2.5,
+    [HITGROUP_HEAD] = 2,
     [HITGROUP_LEFTLEG] = .9,
     [HITGROUP_RIGHTLEG] = .9,
 }

@@ -10,6 +10,8 @@ SWEP.Spawnable          = true
 SWEP.Weight             = 5
 SWEP.ViewModel          = Model("models/weapons/tfa_cso/c_dualnata.mdl")
 SWEP.WorldModel         = Model("models/weapons/tfa_cso/w_dualnata.mdl")
+SWEP.WMPos              = { 1, 3, -2 }
+SWEP.WMAng              = { -90, 80, -90 }
 SWEP.ViewModelFOV       = 80
 SWEP.ViewModelStandartFlip = false
 SWEP.MeleeDamageType    = DMG_SLASH
@@ -26,7 +28,7 @@ sound.Add( { name = "Dualnata.Wall", channel = CHAN_STATIC, sound = "weapons/tfa
 sound.Add( { name = "Dualnata.Stab", channel = CHAN_STATIC, sound = "weapons/tfa_cso/dualnata/stab.wav", pitch = { 100, 100 } } )
 sound.Add( { name = "Dualnata.Stab_Hit", channel = CHAN_STATIC, sound = "weapons/tfa_cso/dualnata/stab_hit.wav", pitch = { 100, 100 } } )
 
-SWEP.Primary.Damage     = 200
+SWEP.Primary.Damage     = 500
 SWEP.Primary.Dist       = 80
 SWEP.Primary.Cooldown   = 0.5
 SWEP.Primary.Swings     = {
@@ -34,7 +36,7 @@ SWEP.Primary.Swings     = {
     { act = ACT_VM_HITRIGHT, snd = "Dualnata.Slash2", hit = "Weapon_Knife.Hit", wall = "Dualnata.Wall" },
 }
 
-SWEP.Secondary.Damage   = 500
+SWEP.Secondary.Damage   = 800
 SWEP.Secondary.Dist     = 100
 SWEP.Secondary.Cooldown = 1.25
 SWEP.Secondary.Swings   = {

@@ -33,6 +33,8 @@ SWEP.AutoSwitchTo       = false
 SWEP.AutoSwitchFrom     = false
 SWEP.ViewModel          = Model("models/weapons/tfa_cso/c_svdex.mdl")
 SWEP.WorldModel         = Model("models/weapons/tfa_cso/w_svdex.mdl")
+SWEP.WMPos              = { 1, 17.5, -4.2 }
+SWEP.WMAng              = { 0, -90, 170 }
 SWEP.ViewModelFOV       = 80
 SWEP.ViewModelStandartFlip = true
 
@@ -63,7 +65,7 @@ SWEP.PenetrationPower   = 64
 SWEP.PenetrationDamageScale = 1
 
 SWEP.HitGroupScale  = {
-    [HITGROUP_HEAD] = 2.5,
+    [HITGROUP_HEAD] = 2,
     [HITGROUP_LEFTLEG] = .9,
     [HITGROUP_RIGHTLEG] = .9,
 }
