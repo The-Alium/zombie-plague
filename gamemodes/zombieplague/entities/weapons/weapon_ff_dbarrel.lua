@@ -28,7 +28,7 @@ SWEP.WMAng              = { 0, -90, 175 }
 SWEP.ViewModelFOV       = 80
 SWEP.ViewModelStandartFlip = true
 SWEP.ShotgunReloadLike  = false   -- перезарядка по одной гильзе
-SWEP.DamageForce = 10000
+SWEP.DamageForce = 800
 
 -- TODO: подберите букву шрифта CSSelectIcons для иконки убийства
 SWEP.IconLetter         = "k"
