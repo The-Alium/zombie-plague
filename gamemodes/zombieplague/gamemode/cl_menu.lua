@@ -194,7 +194,7 @@ function CreateMenu()
 	function MMenu:GetPressFunction(FixedOption)
 		if FixedOption.Type == "Boolean" then
 			return function()
-				FixedOption.Value = !FixedOption.Value
+				FixedOption.Value = not FixedOption.Value
 			end
 		end
 
@@ -228,10 +228,10 @@ function OpenZPMenu()
 
 	local HideExtraItems = string.StartWith(game.GetMap(), "ze_") and LocalPlayer():Team() == TEAM_HUMANS
 
-	if LocalPlayer():Team() != TEAM_SPECTATOR and !HideExtraItems then
+	if LocalPlayer():Team() ~= TEAM_SPECTATOR and not HideExtraItems then
 		table.insert(Options, {Order = 4, Name = Dictionary:GetPhrase("MenuExtraItemChoose"), Function = function() net.Start("RequestExtraItemMenu") net.SendToServer() MMenu:RemoveHooks() end})
 	end
-	table.insert(Options, {Order = 5, Name = (LocalPlayer():Team() != TEAM_SPECTATOR and Dictionary:GetPhrase("MenuSpectator") or Dictionary:GetPhrase("MenuNonSpectator")), Function = function() net.Start("RequestSpectator") net.SendToServer() MMenu:RemoveHooks() end})
+	table.insert(Options, {Order = 5, Name = (LocalPlayer():Team() ~= TEAM_SPECTATOR and Dictionary:GetPhrase("MenuSpectator") or Dictionary:GetPhrase("MenuNonSpectator")), Function = function() net.Start("RequestSpectator") net.SendToServer() MMenu:RemoveHooks() end})
 	--table.insert(Options, {Order = 6, Name = Dictionary:GetPhrase("MenuPlayerModelChoose"), Function = function() net.Start("RequestPlayerModelMenu") net.SendToServer() MMenu:RemoveHooks() end})
 --[[ 	table.insert(Options, {
 		Name = Dictionary:GetPhrase("MenuCredit"),
@@ -253,7 +253,7 @@ function GenerateMenuOption(Name, Function, Order)
 		Order = Order
 	}
 end
-net.Receive("OpenZPMenu", OpenZPMenu)
+net.Receive("OpenZPMenu", function() end )
 net.Receive("OpenBackMenu", function()
 	MMenu.NetworkString = net.ReadString()
 	local ReceivedOptions = net.ReadTable()

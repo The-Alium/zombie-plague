@@ -3,9 +3,9 @@ local table_copy = table.Copy
 ---@return table
 local function copySound( name )
     local data = sound.GetProperties( name )
-    data = table_copy( data )
-
-    return data or { }
+    data = table_copy( data or {} )   -- safe against nil
+    data.name = name                  -- guarantee the required key
+    return data
 end
 
 local function loadSounds( )

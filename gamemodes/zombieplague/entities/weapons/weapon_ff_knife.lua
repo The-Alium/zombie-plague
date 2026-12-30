@@ -77,6 +77,38 @@ SWEP.ViewModelOffsetPos = Vector( -0.3, 0, 0 )
 function SWEP:PostKnifePrimaryAttack() end
 function SWEP:PostKnifeSecondaryAttack() end
 
+-- Выбирает следующий удар из списка (чередование левого/правого замаха и т.п.).
+-- Элемент списка: { act = ACT_VM_..., snd = "...", hit = "...", wall = "..." }; все поля необязательны.
+function SWEP:CycleSwing( list, secondary )
+    if not list or #list == 0 then return end
+
+    local key = secondary and "SecondarySwingIndex" or "PrimarySwingIndex"
+    local i = ( self[ key ] or 0 ) % #list + 1
+    self[ key ] = i
+
+    local s = list[ i ]
+    if secondary then
+        self.KnifeAnimSecondary = s.act or self.KnifeAnimSecondary
+    else
+        self.KnifeAnimPrimary = s.act or self.KnifeAnimPrimary
+    end
+    self.MissSound = s.snd or self.MissSound
+    self.HitSound = s.hit or self.HitSound
+    self.WallSound = s.wall or self.WallSound
+end
+
+-- Общая melee-атака: урон, дистанция и список ударов берутся из оружия.
+function SWEP:MeleeAttack( secondary )
+    local t = secondary and self.Secondary or self.Primary
+    self:CycleSwing( t.Swings, secondary )
+    self:KnifeAttack( t.Damage, secondary, t.Dist )
+    if secondary then
+        self:PostKnifeSecondaryAttack()
+    else
+        self:PostKnifePrimaryAttack()
+    end
+end
+
 function SWEP:KnifeAttack(damage, secondary, dist)
     if hook.Run("FFWeaponDoFire", self) == false then
         return false
@@ -89,8 +121,8 @@ function SWEP:KnifeAttack(damage, secondary, dist)
     self:GetOwner():SetAnimation( PLAYER_ATTACK1 )
     self:EmitSound( self.MissSound )
 
-    self:SetNextPrimaryFire( CurTime() + 0.5 )
-    self:SetNextSecondaryFire( CurTime() + 1 )
+    self:SetNextPrimaryFire( CurTime() + ( self.Primary.Cooldown or 0.5 ) )
+    self:SetNextSecondaryFire( CurTime() + ( self.Secondary.Cooldown or 1 ) )
 
     if not IsValid(self:GetOwner()) then return end
 
@@ -111,7 +143,9 @@ function SWEP:KnifeAttack(damage, secondary, dist)
     local hitEnt = tr.Entity
 
 
-    self:SendWeaponAnim( not secondary and self.KnifeAnimPrimary or self.KnifeAnimSecondary )
+    if not self.SkipKnifeAnim then
+        self:SendWeaponAnim( not secondary and self.KnifeAnimPrimary or self.KnifeAnimSecondary )
+    end
 
     self:SetNextIdle(CurTime() + 2)
 
@@ -147,7 +181,7 @@ function SWEP:KnifeAttack(damage, secondary, dist)
             dmg:SetAttacker(self:GetOwner())
             dmg:SetInflictor(self or self)
             dmg:SetDamageForce(self:GetOwner():GetAimVector() * 10)
-            dmg:SetDamageType(DMG_SLASH)
+            dmg:SetDamageType( self.MeleeDamageType or DMG_SLASH )
             dmg:SetReportedPosition(tr.StartPos)
             dmg:SetDamagePosition(tr.HitPos)
 
@@ -155,6 +189,8 @@ function SWEP:KnifeAttack(damage, secondary, dist)
             hitEnt:SetVelocity( oldvel - newvel )
 
             hitEnt:DispatchTraceAttack(dmg, spos + (self:GetOwner():GetAimVector() * 3), sdest)
+
+            if self.OnKnifeHit then self:OnKnifeHit( hitEnt ) end
 
 
         end
@@ -187,6 +223,7 @@ end
 function SWEP:Deploy( )
     local ply = self:GetOwner( )
     local anim = self:GetSilenced( ) and ACT_VM_DRAW_SILENCED or ACT_VM_DRAW
+    local seq = self:SelectWeightedSequence( anim )
     local len = self:SequenceDuration( seq )
 
     self:SendWeaponAnim( anim )
@@ -194,8 +231,6 @@ function SWEP:Deploy( )
     self:SetNextIdle( CurTime( ) + len )
 
     self:Resets( )
-
-    local seq = self:SelectWeightedSequence( anim )
 
     self.NextCheckReload = CurTime( ) + ( len * 1.1 )
 
@@ -296,4 +331,3 @@ end
 function SWEP:MedalOnFrag(target, attacker)
     attacker:AddMedal(MEDAL_KNIFE)
 end
-

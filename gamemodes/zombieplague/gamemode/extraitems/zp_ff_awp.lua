@@ -1,5 +1,5 @@
 ExtraItem.ID = "AWP"
-ExtraItem.Name = "ExtraItemAWPName"
+ExtraItem.Name = "AWP"
 ExtraItem.Price = 5
 ExtraItem.Order = 7
 function ExtraItem:OnBuy(ply)
@@ -10,7 +10,7 @@ function ExtraItem:OnBuy(ply)
 	end
 
     local Weap = ply:GetWeapon("weapon_ff_awp")
-    if !IsValid(Weap) then
+    if not IsValid(Weap) then
         local WeaponTable = WeaponManager:FindWeaponByWeaponId("weapon_ff_awp", WEAPON_PRIMARY)
         if WeaponTable then
             ply:GiveWeapon(WeaponTable)

@@ -47,7 +47,7 @@ function WeaponManager:SearchWeapons()
 				Utils:Print(WARNING_MESSAGE, "Cannot load: '" .. File .. "', unknown 'WeaponID'not ")
 			elseif not WeaponManager:IsValidWeaponType(Weapon.WeaponType) then
 				Utils:Print(WARNING_MESSAGE, "Cannot load: '" .. File .. "', Invalid weapon typenot ")
-			elseif WeaponManager:ServerHasWeapon(Weapon.WeaponID) && Weapon:ShouldBeEnabled() then
+			elseif WeaponManager:ServerHasWeapon(Weapon.WeaponID) and Weapon:ShouldBeEnabled() then
 				self:AddWeapon(Weapon, Weapon.WeaponType)
 			end
 		end
@@ -78,8 +78,8 @@ function WeaponManager:IsChoosableWeapon(Weap)
 	return false
 end
 function WeaponManager:IsValidWeaponType(WeaponType)
-	return WeaponType == WEAPON_PRIMARY ||
-	WeaponType == WEAPON_SECONDARY ||
+	return WeaponType == WEAPON_PRIMARY or
+	WeaponType == WEAPON_SECONDARY or
 	WeaponType == WEAPON_MELEE
 end
 function WeaponManager:CreateNewWeapon()
@@ -240,22 +240,13 @@ function WeaponManager:GetWeaponMenu(ply, WeaponType)
 
 	return PrettyWeapons
 end
-function WeaponManager:OpenWeaponMenu(ply, WeaponType)
-	local FixedOptions = {
-		ShouldSaveWeapon = {
-			DescribeText = "SaveSelection",
-			Type = "Boolean",
-			Value = WeaponManager:IsWeaponTypeSet(ply, WeaponType)
-		}
-	}
 
-	net.Start("OpenBackMenu")
-		net.WriteString(WeaponManager:GetWeaponNetworkString(WeaponType))
-		net.WriteTable(WeaponManager:GetWeaponMenu(ply, WeaponType))
-		net.WriteBool(true)
-		net.WriteTable(FixedOptions)
-	net.Send(ply)
+---@param ply Player
+function WeaponManager:OpenWeaponMenu(ply, WeaponType)
+	ply:ConCommand( "ff_loadout" )
 end
+
+
 function WeaponManager:IsWeaponTypeSet(ply, WeaponType)
 	if WeaponType == WEAPON_PRIMARY then
 		return not not ply:GetPrimaryWeapon()

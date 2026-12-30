@@ -21,20 +21,19 @@ SWEP.KillIconAddFont = {"CSKillIcons", SWEP.IconLetter, color_white, 0.5}
 SWEP.SoundTableAuto = {
 
     {
-        time = 0.68435200001113,
-        song = {"Weapon_M4A1.Clipout"},
+        time = 0.70010589295998,
+        song = {"Weapon_M4A1.ClipOut"},
     },
 
     {
-        time = 1.4406425999478,
-        song = {"Weapon_M4A1.Clipin"},
+        time = 1.4568159850314,
+        song = {"Weapon_M4A1.ClipIn"},
     },
 
     {
-        time = 2.3878132007085,
-        song = {"Weapon_M4A1.Boltpull"},
+        time = 2.4009360766504,
+        song = {"Weapon_M4A1.BoltPull"},
     },
-
 
 }
 
