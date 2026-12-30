@@ -76,7 +76,7 @@ function ClassManager:NewHumanClass( )
         Gravity = 1,
         Battery = 100,
         Breath = 100,
-        JumpPower = 250,
+        JumpPower = 280,
         Footstep = true,
         DamageAmplifier = 1,
         FallFunction = function( )return true end,
@@ -88,15 +88,15 @@ function ClassManager:NewZombieClass( )
     local ZombieClass = {
         Name = "ZombieDefaultClassName",
         Description = "ZombieDefaultClassDescription",
-        MaxHealth = 4000,
-        PModel = Model"models/player/zombie_classic.mdl",
+        MaxHealth = 3000,
+        PModel = Model"models/player/phoenix_zomb.mdl",
         Speed = 270,
         RunSpeed = 100,
         CrouchSpeed = 1,
         Gravity = 1,
         Breath = 100,
         Footstep = true,
-        JumpPower = 250,
+        JumpPower = 280,
         DamageAmplifier = 1,
         FallFunction = function( )
         	return true

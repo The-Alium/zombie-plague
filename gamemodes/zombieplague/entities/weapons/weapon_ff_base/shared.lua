@@ -2344,7 +2344,7 @@ if SERVER then
                 local distancemult = 1
 
                 if not target:OnGround() then
-                    distancemult = distancemult * 7
+                    distancemult = distancemult * 6
                 end
 
                 local force = direction * forceMultiplier * distancemult * 0.1
@@ -2372,12 +2372,12 @@ if SERVER then
             if IsValid( inf ) and inf.IsFrontfireWep and isBullet then
                 if target.IsTeamFriend then
                     if not target:IsTeamFriend( attacker ) then
-                        target:SetNW2Float( "MoveSpeed", 0.6 )
-                        target:SetNW2Float( "MoveTime", CurTime( ) + 0.2 )
+                        target:SetNW2Float( "MoveSpeed", 0.5 )
+                        target:SetNW2Float( "MoveTime", CurTime( ) + 0.3 )
                     end
                 elseif target:Team( ) ~= attacker:Team( ) then
-                    target:SetNW2Float( "MoveSpeed", 0.6 )
-                    target:SetNW2Float( "MoveTime", CurTime( ) + 0.2 )
+                    target:SetNW2Float( "MoveSpeed", 0.5 )
+                    target:SetNW2Float( "MoveTime", CurTime( ) + 0.3 )
                 end
             end
         end

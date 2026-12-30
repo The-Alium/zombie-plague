@@ -5,6 +5,7 @@ ANTIDOTE_GRENADE = "zp_antidote_grenade_thrower"
 PUSH_GRENADE = "weapon_ff_grenade_zombie"
 PUSH_GRENADE_CONTACT = "weapon_ff_grenade_zombie_contact"
 PUSH_GRENADE_RESPAWN = 25
+PUSH_GRENADE_RESPAWN_CONTACT = 25
 
 ALLOWED_PREFIX = {
     "zm_",
@@ -59,11 +60,11 @@ InfectionSounds = {
 CureSounds = { "items/smallmedkit1.wav" }
 
 HumanWinSounds = {
-    "zombieplague_de/win_human.wav",
+    "zombieplague_de/win_human.mp3",
 }
 
 ZombieWinSounds = {
-    "zombieplague_de/win_zombi.wav",
+    "zombieplague_de/win_zombie.mp3",
 }
 
 DrawSounds = {

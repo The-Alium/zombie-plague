@@ -20,12 +20,12 @@ hook.Add("PlayerSpawn", "EnableCustomCollisions", function(ply)
 end)
 
 hook.Add("ShouldCollide", "ZP_PlayerCollision", function(ent1, ent2)
-    if ent1:IsPlayer() and ent2:IsPlayer() then
-        if ent1:Team() == ent2:Team() then
-            return false -- Disable collision between teammates
-        end
-    end
-    return true
+    -- if ent1:IsPlayer() and ent2:IsPlayer() then
+    --     if ent1:Team() == ent2:Team() then
+    --         return false -- Disable collision between teammates
+    --     end
+    -- end
+    -- return true
 end)
 
 hook.Add("StartCommand", "BlockAttackButton", function(ply, cmd)

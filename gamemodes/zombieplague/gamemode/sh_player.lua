@@ -53,12 +53,23 @@ do
 		end
 	end )
 
+	local buttons_disable = {
+		IN_JUMP,
+		IN_ATTACK,
+		IN_ATTACK2,
+	}
+	local buttons_disable_count = #buttons_disable
+
 	hook.Add( "StartCommand", "zp.Movement", function( pl, ucmd )
 		if pl:GetNW2Bool( "zp.Freeze", false ) then
 			local btns = ucmd:GetButtons()
 
-			if bit_band( btns, IN_JUMP ) ~= 0 then
-				btns = bit_bxor( btns, IN_JUMP )
+			for i = 1, buttons_disable_count do
+				local btn = buttons_disable[ i ]
+
+				if bit_band( btns, btn ) ~= 0 then
+					btns = bit_bxor( btns, btn )
+				end
 			end
 
 			ucmd:SetButtons( btns )
@@ -115,21 +126,21 @@ do
 
 	    local reset = Entity_GetNW2Float( pl, "frontfire.HitgroundCountReset", 0 )
 
+	    local new_speed = MoveData_GetMaxSpeed( data )
+
 	    if reset > 0 then
 	        if CurTime( ) >= reset then
 	            Entity_SetNW2Float( pl, "frontfire.HitgroundCount", 0 )
 	            Entity_SetNW2Float( pl, "frontfire.HitgroundCountReset", 0 )
 	        elseif og then
-	            local speed = MoveData_GetMaxSpeed( data ) * 0.65
-	            MoveData_SetMaxSpeed( data, speed )
-	            MoveData_SetMaxClientSpeed( data, speed )
+	            new_speed = new_speed * 0.65
 	        end
 	    end
 
 	    if Entity_GetNW2Bool( pl, "frontfire.Hitground", false ) then
 	        local velocity = MoveData_GetVelocity( data )
 	        local count = Entity_GetNW2Float( pl, "frontfire.HitgroundCount", 0 )
-	        local mult = math.max( 1 - ( math.max( count - 1, 0 ) * 0.1 ), 0.62 )
+	        local mult = math.max( 1 - ( math.max( count - 1, 0 ) * 0.15 ), 0.4 )
 
 	        data:SetVelocity( Vector( velocity.x * mult, velocity.y * mult, velocity.z ) )
 
@@ -137,12 +148,15 @@ do
 	    end
 
 	    if pl:IsFlagSet( FL_DUCKING ) then
-	        local mult = pl:GetDuckSpeed( )
-	        local new_speed = data:GetMaxSpeed( ) * mult
-
-	        MoveData_SetMaxSpeed( data, new_speed )
-	        MoveData_SetMaxClientSpeed( data, new_speed )
+	        new_speed = new_speed * pl:GetDuckSpeed( )
 	    end
+
+	    if pl:IsOnFire( ) then
+	    	new_speed = new_speed * 0.8
+	    end
+
+	    MoveData_SetMaxClientSpeed( data, new_speed )
+	    MoveData_SetMaxSpeed( data, new_speed )
 
 	    if og or not pl:Alive( ) then return end
 
@@ -192,7 +206,7 @@ do
 	        local new_count = Entity_GetNW2Float( pl, "frontfire.HitgroundCount", 0 ) + 1
 
 	        if new_count > 1 then
-	            new_count = math.Round( new_count * 1.5, 3 )
+	            new_count = new_count + 1
 	        end
 
 	        Entity_SetNW2Float( pl, "frontfire.HitgroundCount", new_count )

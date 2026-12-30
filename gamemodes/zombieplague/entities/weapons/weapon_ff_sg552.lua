@@ -64,8 +64,7 @@ SWEP.PenetrationPower           = 64
 SWEP.ViewModelOffsetPos = Vector( 1.5, 1, 0 )
 
 SWEP.HitGroupScale  = {
-    [HITGROUP_HEAD] = 1,
-    [HITGROUP_LEFTLEG] = .9,
+    [HITGROUP_HEAD] = 2.5,    [HITGROUP_LEFTLEG] = .9,
     [HITGROUP_RIGHTLEG] = .9,
     [HITGROUP_LEFTARM] = 1,
     [HITGROUP_RIGHTARM] = 1,

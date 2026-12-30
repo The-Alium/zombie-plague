@@ -16,6 +16,8 @@ include("cl_killfeed.lua")
 include("cl_targetid.lua")
 include("cl_motd.lua")
 include("cl_taunts.lua")
+include("sh_damage_indicator.lua")
+include("sh_resound.lua")
 
 function GM:PlayerFootstep(ply)
 	return !ply:GetFootstep() -- Since true = no footsteps, false = footsteps

@@ -60,8 +60,7 @@ SWEP.Secondary.Sound        = Sound( "Weapon_M4a1.Silenced" )
 SWEP.Secondary.IsSilent     = true
 
 SWEP.HitGroupScale  = {
-    [HITGROUP_HEAD] = 1,
-    [HITGROUP_LEFTLEG] = .9,
+    [HITGROUP_HEAD] = 2.5,    [HITGROUP_LEFTLEG] = .9,
     [HITGROUP_RIGHTLEG] = .9,
     [HITGROUP_LEFTARM] = 1,
     [HITGROUP_RIGHTARM] = 1,

@@ -9,7 +9,7 @@ ENT.Model = Model( "models/weapons/w_eq_fraggrenade_thrown.mdl" )
 ENT.SoundBounce = Sound( "ZombieGrenade.Bounce" )
 ENT.DistanceKnock = 400
 ENT.DistanceKnockSqr = ENT.DistanceKnock ^ 2
-ENT.KnockForce = 400
+ENT.KnockForce = 500
 
 function ENT:CheckAllowDrop( )
     return false
@@ -49,16 +49,7 @@ if SERVER then
             if v:Alive( ) and dist <= self.DistanceKnockSqr then
                 local direction = ( plyPos - pos ):GetNormalized( )
 
-                local max = self.DistanceKnockSqr
-
-                local scale = math.Clamp( dist / max, 0, 1 )
-                scale = 1 - scale
-
-                forceKnock = forceKnock * scale
-
-                if not v:OnGround( ) then
-                    forceKnock = forceKnock * 1.3
-                end
+                -- local max = self.DistanceKnockSqr
 
                 local force = direction * forceKnock
                 v:SetVelocity( force )

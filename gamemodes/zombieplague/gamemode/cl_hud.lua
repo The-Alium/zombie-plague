@@ -9,6 +9,7 @@ local COLOR_BAR_BG = Color(0, 0, 0, 197)
 local COLOR_SHADOW = Color(0, 0, 0, 150)
 local RADAR_UPDATE = Color(0, 255, 0)
 local COLOR_NEUTRAL = Color(255, 238, 0, 150)
+local COLOR_GREEN_GRENADE = Color(0, 255, 90)
 
 local BASE_W, BASE_H = 1920, 1080
 
@@ -27,7 +28,8 @@ local hide = {
 	CHudSecondaryAmmo = true,
 }
 
-local TimeTranslation = Dictionary:GetPhrase("SpectatorTime")
+-- Dictionary загружается позже этого файла, поэтому перевод берём при первом вызове в HUDPaint
+local TimeTranslation = nil
 
 local function DrawHealthIcon(x, y, w, h, col)
 	local sz1 = math.floor(h * 0.45)
@@ -92,8 +94,9 @@ local function DrawAmmoIcon(x, y, w, h, col)
 	end
 end
 
-local grenade_end_seen = 0
-local grenade_start_local = 0
+-- Состояние отдельно для каждой иконки гранаты
+local grenade_state = { end_seen = 0, start_local = 0 }
+local grenade_green_state = { end_seen = 0, start_local = 0 }
 
 ---@param cx number
 ---@param cy number
@@ -110,33 +113,34 @@ end
 
 ---@param ply Player
 ---@param col Color
+---@param x number
 ---@param hp_y number
----@param margin number
-local function DrawGrenadeRespawn( ply, col, hp_y, margin )
+---@param nw_name string
+---@param state table
+local function DrawGrenadeRespawn( ply, col, x, hp_y, nw_name, state )
 	local size = panelH
 	local bar_gap = S( 7 )
 	local total_h = size + bar_gap + barH
-	local x = ScrW_cache - margin - size
 	local y = hp_y - S( 10 ) - total_h
 	local cx = x + size / 2
 	local cy = y + size / 2
 
-	local end_time = ply:GetNW2Float( "zp.PushGrenadeRespawn", 0 )
+	local end_time = ply:GetNW2Float( nw_name, 0 )
 	local fraction = 0
 
 	if end_time > 0 then
-		if end_time ~= grenade_end_seen then
-			grenade_end_seen = end_time
-			grenade_start_local = CurTime()
+		if end_time ~= state.end_seen then
+			state.end_seen = end_time
+			state.start_local = CurTime()
 		end
 
-		local duration = end_time - grenade_start_local
+		local duration = end_time - state.start_local
 
 		if duration > 0 then
-			fraction = math.Clamp( ( CurTime() - grenade_start_local ) / duration, 0, 1 )
+			fraction = math.Clamp( ( CurTime() - state.start_local ) / duration, 0, 1 )
 		end
 	else
-		grenade_end_seen = 0
+		state.end_seen = 0
 	end
 
 	draw.RoundedBox( S( 6 ), x, y, size, size, COLOR_BG )
@@ -460,6 +464,7 @@ hook.Add("HUDPaint", "HUDZombiePlague", function()
 			)
 		end
 
+		TimeTranslation = TimeTranslation or Dictionary:GetPhrase("SpectatorTime")
 		local label = TimeTranslation .. timeStr
 		surface.SetFont("ZPHudTitle2")
 		surface.SetTextColor(drawColor)
@@ -522,7 +527,11 @@ hook.Add("HUDPaint", "HUDZombiePlague", function()
 	end
 
 	if ply:Team() == TEAM_ZOMBIES then
-		DrawGrenadeRespawn( ply, hudcolor, hpY, margin )
+		local grenade_x = ScrW_cache - margin - panelH
+
+		DrawGrenadeRespawn( ply, hudcolor, grenade_x, hpY, "zp.PushGrenadeRespawn", grenade_state )
+
+		DrawGrenadeRespawn( ply, COLOR_GREEN_GRENADE, grenade_x - panelH - S( 10 ), hpY, "zp.PushGrenadeRespawnGreen", grenade_green_state )
 	end
 
 	if animTimerValue > 0 then
@@ -606,7 +615,7 @@ function HudManager:CreateTextDisplayBox(TextProperties, BorderSize, CornerRadiu
 end
 
 function HudManager:CreateBox(BorderSize, CornerRadius, BorderColor, BodyColor, XPosition, YPosition, Width, Height)
-	if BorderSize > 0 && BorderColor.a > 0 then
+	if BorderSize > 0 and BorderColor.a > 0 then
 		draw.RoundedBox(CornerRadius, XPosition, YPosition, Width, Height, BorderColor)
 
 		Width = Width - (BorderSize * 2)
@@ -713,7 +722,7 @@ HudManager:LoadHudInformation()
 end, function(ply)
 	return ply:Name()
 end, function()
-	return !LocalPlayer():Alive()
+	return not LocalPlayer():Alive()
 end)
 HudManager:CreateHudInfo("HUDZPClass", function()
 	return Dictionary:GetPhrase("ClassClass")

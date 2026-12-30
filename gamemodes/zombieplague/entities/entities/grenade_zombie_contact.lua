@@ -6,7 +6,7 @@ ENT.Author = "denomito"
 ENT.Spawnable = false
 ENT.StopSoundTime = 10
 ENT.Model = Model( "models/weapons/w_eq_smokegrenade.mdl" )
-ENT.DistanceScanPlayer = 70 ^ 2
+ENT.DistanceScanPlayer = 60 ^ 2
 
 if SERVER then
 	---@diagnostic disable-next-line: duplicate-set-field
@@ -21,9 +21,10 @@ if SERVER then
     end
 
     local function inRangePlayer( self )
-        local pos = self:GetPos( )
+        local dist_need = self.DistanceScanPlayer
+        local pos = self:WorldSpaceCenter( )
         for _, v in player.Iterator( ) do
-            if not v:Alive( ) and v:GetPos( ):DistToSqr( pos ) > self.DistanceScanPlayer then
+            if v:Alive( ) and (v:GetPos( ):DistToSqr( pos ) <= dist_need or v:EyePos():DistToSqr( pos ) <= dist_need ) then
                 return true
             end
         end
@@ -41,7 +42,7 @@ if SERVER then
             end
 
             if not self.Exloded and inRangePlayer( self ) then
-                timer.Simple( 0.1, function( )
+                timer.Simple( 0.16, function( )
                     if IsValid( self ) then
                         self:Explode( )
                     end
