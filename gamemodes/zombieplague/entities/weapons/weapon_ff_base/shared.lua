@@ -1574,6 +1574,10 @@ if SERVER then
                 force = force * 0
             end
 
+            if not target:OnGround() then
+                force = force * 2
+            end
+
             dmginfo:SetDamageForce( force )
         end
 
@@ -1607,7 +1611,7 @@ if SERVER then
                 end
 
                 if isEnemy then
-                    target:SetNW2Float( "MoveSpeed", 0.5 )
+                    target:SetNW2Float( "MoveSpeed", 0.36 )
                     target:SetNW2Float( "MoveTime", CurTime() + 0.3 )
                 end
             end

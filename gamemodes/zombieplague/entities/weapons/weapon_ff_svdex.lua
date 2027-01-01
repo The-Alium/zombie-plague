@@ -45,7 +45,7 @@ if CLIENT then
 end
 
 SWEP.Primary.Sound      = Sound( "SVDEX.Fire" )
-SWEP.Primary.Damage     = 135
+SWEP.Primary.Damage     = 160
 SWEP.Primary.DamageMin  = 70
 SWEP.Primary.NumShots   = 1
 SWEP.Primary.ClipSize   = 20

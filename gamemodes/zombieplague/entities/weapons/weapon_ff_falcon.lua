@@ -50,6 +50,7 @@ SWEP.WMPos              = { 0.5, 11, -6 }
 SWEP.WMAng              = { 0, -90, 170 }
 SWEP.ViewModelFOV       = 80
 SWEP.ViewModelStandartFlip = true
+SWEP.DamageForce = 15000
 
 SWEP.SoundTableAuto = {
 	{

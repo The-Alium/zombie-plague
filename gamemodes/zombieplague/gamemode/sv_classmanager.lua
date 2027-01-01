@@ -88,7 +88,7 @@ function ClassManager:NewZombieClass( )
     local ZombieClass = {
         Name = "ZombieDefaultClassName",
         Description = "ZombieDefaultClassDescription",
-        MaxHealth = 3000,
+        MaxHealth = 2000,
         PModel = Model"models/player/phoenix_zomb.mdl",
         Speed = 270,
         RunSpeed = 100,

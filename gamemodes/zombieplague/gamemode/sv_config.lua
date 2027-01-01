@@ -4,8 +4,8 @@ INFECTION_BOMB = "zp_infection_grenade_thrower"
 ANTIDOTE_GRENADE = "zp_antidote_grenade_thrower"
 PUSH_GRENADE = "weapon_ff_grenade_zombie"
 PUSH_GRENADE_CONTACT = "weapon_ff_grenade_zombie_contact"
-PUSH_GRENADE_RESPAWN = 25
-PUSH_GRENADE_RESPAWN_CONTACT = 25
+PUSH_GRENADE_RESPAWN = 80
+PUSH_GRENADE_RESPAWN_CONTACT = 80
 
 ALLOWED_PREFIX = {
     "zm_",
